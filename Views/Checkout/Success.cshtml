@@ -1,0 +1,75 @@
+@model SupermarketManagement.Models.Order
+@{
+    ViewData["Title"] = "Đặt hàng thành công";
+    Layout = "~/Views/Shared/_ShopLayout.cshtml";
+}
+
+<div style="max-width:640px;margin:0 auto">
+    <!-- SUCCESS CARD -->
+    <div style="background:#fff;border-radius:16px;box-shadow:var(--sh);overflow:hidden;margin-bottom:20px">
+        <div style="background:linear-gradient(135deg,var(--green),var(--green2));padding:40px 24px;text-align:center">
+            <div style="width:80px;height:80px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:36px">✅</div>
+            <h1 style="font-size:1.6rem;font-weight:900;color:#fff;margin-bottom:8px">Đặt hàng thành công!</h1>
+            <p style="color:rgba(255,255,255,.85);font-size:14px">Cảm ơn bạn đã mua sắm tại Siêu Thị ZZZ</p>
+        </div>
+        <div style="padding:24px">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+                <div style="background:var(--green-light);border-radius:10px;padding:12px;text-align:center">
+                    <div style="font-size:11px;color:var(--text2);margin-bottom:4px">Mã đơn hàng</div>
+                    <div style="font-size:16px;font-weight:800;color:var(--green)">#@Model.OrderId</div>
+                </div>
+                <div style="background:var(--green-light);border-radius:10px;padding:12px;text-align:center">
+                    <div style="font-size:11px;color:var(--text2);margin-bottom:4px">Ngày đặt</div>
+                    <div style="font-size:14px;font-weight:700;color:var(--text)">@Model.OrderDate.ToString("dd/MM/yyyy")</div>
+                </div>
+                <div style="background:var(--green-light);border-radius:10px;padding:12px;text-align:center">
+                    <div style="font-size:11px;color:var(--text2);margin-bottom:4px">Thanh toán</div>
+                    <div style="font-size:14px;font-weight:700;color:var(--text)">@Model.PaymentMethod</div>
+                </div>
+                <div style="background:var(--green-light);border-radius:10px;padding:12px;text-align:center">
+                    <div style="font-size:11px;color:var(--text2);margin-bottom:4px">Tổng tiền</div>
+                    <div style="font-size:16px;font-weight:800;color:var(--green)">@Model.TotalAmount.ToString("N0")₫</div>
+                </div>
+            </div>
+
+            <!-- ORDER ITEMS -->
+            <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px">
+                <div style="background:var(--green-light);padding:10px 14px;font-weight:700;font-size:13px;color:var(--green)">
+                    <i class="fas fa-box me-2"></i>Sản phẩm đã đặt
+                </div>
+                @foreach (var od in Model.OrderDetails)
+                {
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px">
+                        <div>
+                            <div style="font-weight:600">@od.Product?.ProductName</div>
+                            <small style="color:var(--text2)">x@od.Quantity × @od.Price.ToString("N0")₫</small>
+                        </div>
+                        <div style="font-weight:700;color:var(--green)">@od.Total.ToString("N0")₫</div>
+                    </div>
+                }
+                <div style="display:flex;justify-content:space-between;padding:12px 14px;font-weight:800;font-size:15px">
+                    <span>Tổng cộng:</span>
+                    <span style="color:var(--green)">@Model.TotalAmount.ToString("N0")₫</span>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:12px">
+                <a href="/MyOrders" class="btn btn-outline-green flex-1 rounded-pill" style="flex:1;text-align:center">
+                    <i class="fas fa-list me-1"></i>Xem đơn hàng
+                </a>
+                <a href="/Shop" class="btn btn-green flex-1 rounded-pill" style="flex:1;text-align:center">
+                    <i class="fas fa-store me-1"></i>Tiếp tục mua sắm
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+    .btn-green{background:var(--green);color:#fff;border:none;border-radius:8px;font-weight:700;padding:9px 22px}
+    .btn-green:hover{background:var(--green2);color:#fff}
+    .btn-outline-green{background:none;color:var(--green);border:1.5px solid var(--green);border-radius:8px;font-weight:700;padding:9px 22px}
+    .btn-outline-green:hover{background:var(--green);color:#fff}
+</style>
+}

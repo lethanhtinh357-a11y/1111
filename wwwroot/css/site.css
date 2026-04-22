@@ -1,0 +1,13 @@
+/* Print styles */
+@media print {
+    .no-print, .main-sidebar, .main-header, .main-footer, .card-tools, .btn { display: none !important; }
+    .content-wrapper { margin-left: 0 !important; }
+    .card { border: none !important; box-shadow: none !important; }
+}
+
+/* POS */
+.pos-product-card { cursor: pointer; transition: transform 0.15s; }
+.pos-product-card:hover { transform: scale(1.02); box-shadow: 0 4px 8px rgba(0,0,0,.15); }
+
+/* Stock badges */
+.badge { font-size: 0.85em; }

@@ -1,0 +1,344 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] – ZZZ Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <style>
+        :root {
+            --sw: 240px; --hh: 56px;
+            --bg: #f1f5f9; --white: #fff;
+            --sb: #1e293b; --sb-hover: #334155; --sb-active-bg: rgba(99,102,241,0.15);
+            --accent: #6366f1; --accent-d: #4f46e5; --accent-l: #eef2ff;
+            --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+            --success: #10b981; --warn: #f59e0b; --danger: #ef4444; --info: #3b82f6;
+            --shadow: 0 1px 3px rgba(0,0,0,0.07),0 1px 2px rgba(0,0,0,0.05);
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px;display:flex;min-height:100vh}
+
+        /* SIDEBAR */
+        .sb{width:var(--sw);background:var(--sb);position:fixed;top:0;left:0;bottom:0;z-index:100;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#334155 transparent;transition:transform .25s}
+        .sb::-webkit-scrollbar{width:4px}.sb::-webkit-scrollbar-thumb{background:#334155;border-radius:2px}
+        .sb-brand{display:flex;align-items:center;gap:10px;padding:0 18px;height:var(--hh);border-bottom:1px solid rgba(255,255,255,.06);text-decoration:none;flex-shrink:0}
+        .sb-brand-ico{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),#818cf8);border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:900;font-style:italic;box-shadow:0 2px 8px rgba(99,102,241,.4)}
+        .sb-brand-name{color:#fff;font-size:14px;font-weight:700}.sb-brand-sub{color:#64748b;font-size:10px}
+        .sb-user{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02)}
+        .sb-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#818cf8);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0;box-shadow:0 2px 6px rgba(99,102,241,.3)}
+        .sb-uname{color:#e2e8f0;font-size:13px;font-weight:600}.sb-urole{color:#64748b;font-size:11px;margin-top:1px}
+        .sb-nav{padding:10px 0;flex:1}
+        .sb-sec{font-size:10px;font-weight:700;letter-spacing:1.2px;color:#475569;padding:16px 18px 5px;text-transform:uppercase}
+        .sb-nav a{display:flex;align-items:center;gap:10px;padding:9px 18px;color:#94a3b8;text-decoration:none;font-size:13px;font-weight:500;transition:all .15s;position:relative;border-radius:0}
+        .sb-nav a:hover{background:rgba(255,255,255,.05);color:#e2e8f0}
+        .sb-nav a.act{background:var(--sb-active-bg);color:#fff}
+        .sb-nav a.act::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);border-radius:0 2px 2px 0}
+        .sb-nav a i.ni{width:17px;text-align:center;font-size:13px;opacity:.7}
+        .sb-nav a.act i.ni{opacity:1;color:var(--accent)}
+        .sb-sub{padding-left:45px;display:none}
+        .sb-sub a{font-size:12.5px;padding:7px 18px 7px 0;color:#64748b}
+        .sb-sub a:hover{background:none;color:#e2e8f0}
+        .sb-sub a.act{background:none;color:var(--accent);font-weight:600}
+        .sb-sub a.act::before{display:none}
+        .has-sub.open .sb-sub{display:block}
+        .has-sub>a .chev{margin-left:auto;font-size:10px;transition:transform .2s;opacity:.5}
+        .has-sub.open>a .chev{transform:rotate(90deg)}
+
+        /* MAIN */
+        .main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;min-height:100vh}
+        body.sb-off .sb{transform:translateX(calc(-1 * var(--sw)))}
+        body.sb-off .main{margin-left:0}
+
+        /* TOPBAR */
+        .topbar{height:var(--hh);background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:50;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+        .topbar-l,.topbar-r{display:flex;align-items:center;gap:8px}
+        .tb-toggle{background:none;border:none;cursor:pointer;padding:7px;border-radius:8px;color:var(--muted);font-size:17px;transition:background .15s}
+        .tb-toggle:hover{background:var(--bg);color:var(--text)}
+        .tb-bc{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted)}
+        .tb-bc a{color:var(--muted);text-decoration:none}.tb-bc a:hover{color:var(--accent)}
+        .tb-btn{display:flex;align-items:center;gap:6px;padding:6px 13px;border-radius:8px;font-size:12.5px;font-weight:500;border:1px solid var(--border);background:var(--white);color:var(--text);text-decoration:none;cursor:pointer;transition:all .15s}
+        .tb-btn:hover{background:var(--bg);color:var(--text)}
+        /* Notification bell */
+        .tb-notif{position:relative;width:34px;height:34px;border-radius:8px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:15px;transition:all .15s}
+        .tb-notif:hover{background:var(--accent-l);color:var(--accent);border-color:var(--accent)}
+        .tb-notif .dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--white)}
+        /* User menu */
+        .um{position:relative}
+        .um-trig{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 5px;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:var(--white);font-size:12.5px;font-weight:500;color:var(--text);transition:background .15s}
+        .um-trig:hover{background:var(--bg)}
+        .um-trig .av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#818cf8);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+        .um-dd{position:absolute;right:0;top:calc(100% + 8px);background:var(--white);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);min-width:200px;z-index:200;display:none;overflow:hidden}
+        .um-dd.show{display:block}
+        .um-dd-hd{padding:12px 16px;border-bottom:1px solid var(--border);background:var(--bg)}
+        .um-dd-hd .nm{font-weight:700;font-size:13px;color:var(--text)}.um-dd-hd .rl{font-size:11px;color:var(--muted);margin-top:2px}
+        .um-dd a{display:flex;align-items:center;gap:9px;padding:9px 16px;font-size:13px;color:var(--text);text-decoration:none;transition:background .1s}
+        .um-dd a:hover{background:var(--bg)}
+        .um-dd a.dng{color:var(--danger)}
+        .um-dd a i{width:15px;text-align:center;color:var(--muted);font-size:13px}
+        .um-dd a.dng i{color:var(--danger)}
+        .um-dd-div{height:1px;background:var(--border);margin:4px 0}
+
+        /* CONTENT */
+        .pg{flex:1;padding:22px}
+        .pg-hd{margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+        .pg-title{font-size:20px;font-weight:700;color:var(--text);margin:0}
+        .pg-sub{font-size:13px;color:var(--muted);margin-top:3px}
+
+        /* CARDS */
+        .card{border:1px solid var(--border)!important;border-radius:12px!important;box-shadow:0 1px 4px rgba(0,0,0,.06)!important;background:var(--white)}
+        .card-header{background:var(--white)!important;border-bottom:1px solid var(--border)!important;border-radius:12px 12px 0 0!important;padding:14px 18px!important;display:flex;align-items:center;justify-content:space-between}
+        .card-title{font-size:14px!important;font-weight:700!important;color:var(--text)!important;margin:0!important}
+        .card-body{padding:18px!important}
+
+        /* TABLE */
+        .table{font-size:13px}
+        .table thead th{background:#f8fafc;font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:2px solid var(--border)!important;padding:11px 14px;white-space:nowrap}
+        .table td{padding:11px 14px;vertical-align:middle;border-color:var(--border)}
+        .table tbody tr{transition:background .1s}
+        .table tbody tr:hover{background:#f8fafc}
+
+        /* BUTTONS */
+        .btn{border-radius:8px!important;font-size:13px!important;font-weight:500!important;padding:7px 14px!important;transition:all .15s!important}
+        .btn-primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+        .btn-primary:hover{background:var(--accent-d)!important;border-color:var(--accent-d)!important;transform:translateY(-1px);box-shadow:0 3px 10px rgba(99,102,241,.3)!important}
+        .btn-success{background:var(--success)!important;border-color:var(--success)!important;color:#fff!important}
+        .btn-success:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(16,185,129,.3)!important}
+        .btn-danger{background:var(--danger)!important;border-color:var(--danger)!important;color:#fff!important}
+        .btn-warning{background:var(--warn)!important;border-color:var(--warn)!important;color:#fff!important}
+        .btn-info{background:var(--info)!important;border-color:var(--info)!important;color:#fff!important}
+        .btn-secondary{background:#64748b!important;border-color:#64748b!important;color:#fff!important}
+        .btn-outline-primary{color:var(--accent)!important;border-color:var(--accent)!important;background:none!important}
+        .btn-outline-primary:hover{background:var(--accent)!important;color:#fff!important}
+        .btn-sm{padding:5px 10px!important;font-size:12px!important}
+        .btn-lg{padding:10px 20px!important;font-size:14px!important}
+
+        /* FORMS */
+        .form-control{border-radius:8px!important;border-color:var(--border)!important;font-size:13px!important;padding:8px 12px!important;transition:border-color .15s,box-shadow .15s!important}
+        .form-control:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(99,102,241,.12)!important}
+        label{font-size:13px;font-weight:500;color:var(--text);margin-bottom:5px}
+        .form-group{margin-bottom:16px}
+
+        /* BADGES */
+        .badge{border-radius:6px!important;font-size:11px!important;font-weight:600!important;padding:3px 8px!important}
+        .badge-primary,.badge-info{background:var(--accent-l)!important;color:var(--accent)!important}
+        .badge-success{background:#d1fae5!important;color:#065f46!important}
+        .badge-danger{background:#fee2e2!important;color:#991b1b!important}
+        .badge-warning{background:#fef3c7!important;color:#92400e!important}
+        .badge-secondary{background:#f1f5f9!important;color:#475569!important}
+
+        /* ALERTS */
+        .alert{border-radius:10px!important;border:none!important;font-size:13px;padding:12px 16px!important}
+        .alert-success{background:#d1fae5;color:#065f46;border-left:4px solid #10b981!important}
+        .alert-danger{background:#fee2e2;color:#991b1b;border-left:4px solid #ef4444!important}
+        .alert-warning{background:#fef3c7;color:#92400e;border-left:4px solid #f59e0b!important}
+        .alert-info{background:#dbeafe;color:#1e40af;border-left:4px solid #3b82f6!important}
+
+        /* FILTER BAR */
+        .filter-bar{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+
+        /* STAT CARD UPGRADE */
+        .stat-card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:20px 22px;display:flex;align-items:center;gap:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:box-shadow .2s,transform .2s}
+        .stat-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.1);transform:translateY(-2px)}
+
+        /* FOOTER */
+        .adm-ft{padding:13px 22px;border-top:1px solid var(--border);background:var(--white);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+
+        /* SELECT2 */
+        .select2-container--default .select2-selection--single{border-radius:8px!important;border-color:var(--border)!important;height:38px!important}
+        .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:36px!important;font-size:13px}
+        .select2-container--default .select2-selection--single .select2-selection__arrow{height:36px!important}
+        .select2-container--default .select2-results__option--highlighted{background:var(--accent)!important}
+
+        /* PAGINATION */
+        .pagination .page-link{border-radius:7px!important;font-size:12.5px;color:var(--accent);border-color:var(--border);margin:0 2px}
+        .pagination .page-item.active .page-link{background:var(--accent);border-color:var(--accent)}
+
+        /* MISC */
+        .tbl-actions{display:flex;gap:5px;align-items:center}
+        .empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
+        .empty-state i{font-size:40px;opacity:.25;display:block;margin-bottom:12px}
+        .empty-state p{font-size:13px;margin:0}
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body>
+
+<aside class="sb" id="sidebar">
+    <a href="/Dashboard" class="sb-brand">
+        <div class="sb-brand-ico">Z</div>
+        <div>
+            <div class="sb-brand-name">ZZZ Admin</div>
+            <div class="sb-brand-sub">Quản lý siêu thị</div>
+        </div>
+    </a>
+    <div class="sb-user">
+        <div class="sb-av">@(User.Identity?.Name?.Substring(0,1).ToUpper() ?? "A")</div>
+        <div>
+            <div class="sb-uname">@User.Identity?.Name</div>
+            <div class="sb-urole">@(User.IsInRole("Admin") ? "Quản trị viên" : User.IsInRole("Cashier") ? "Thu ngân" : "Nhân viên")</div>
+        </div>
+    </div>
+    <nav class="sb-nav">
+        <a asp-controller="Dashboard" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "Dashboard" ? "act" : "")">
+            <i class="fas fa-chart-pie ni"></i> Dashboard
+        </a>
+        @if (User.IsInRole("Admin") || User.IsInRole("Cashier"))
+        {
+        <a asp-controller="Pos" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "Pos" ? "act" : "")">
+            <i class="fas fa-cash-register ni"></i> Bán hàng (POS)
+        </a>
+        }
+        <a asp-controller="Order" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "Order" ? "act" : "")">
+            <i class="fas fa-receipt ni"></i> Đơn hàng
+        </a>
+        <div class="sb-sec">Danh mục</div>
+        <div class="has-sub @(new[]{"Product","Category"}.Contains(ViewData["ActiveMenu"] as string) ? "open" : "")">
+            <a href="#" onclick="toggleSub(this);return false;">
+                <i class="fas fa-box-open ni"></i> Sản phẩm <i class="fas fa-chevron-right chev"></i>
+            </a>
+            <div class="sb-sub">
+                <a asp-controller="Product" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "Product" ? "act" : "")">Danh sách sản phẩm</a>
+                <a asp-controller="Category" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "Category" ? "act" : "")">Danh mục</a>
+            </div>
+        </div>
+        <a asp-controller="Supplier" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "Supplier" ? "act" : "")">
+            <i class="fas fa-truck ni"></i> Nhà cung cấp
+        </a>
+        <a asp-controller="Customer" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "Customer" ? "act" : "")">
+            <i class="fas fa-users ni"></i> Khách hàng
+        </a>
+        @if (User.IsInRole("Admin"))
+        {
+        <a asp-controller="Discount" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "Discount" ? "act" : "")">
+            <i class="fas fa-tags ni"></i> Khuyến mãi
+        </a>
+        }
+        @if (User.IsInRole("Admin") || User.IsInRole("Warehouse"))
+        {
+        <a asp-controller="Inventory" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "Inventory" ? "act" : "")">
+            <i class="fas fa-warehouse ni"></i> Kho hàng
+        </a>
+        }
+        @if (User.IsInRole("Admin"))
+        {
+        <div class="sb-sec">Quản trị</div>
+        <a href="/Shop" target="_blank">
+            <i class="fas fa-store ni"></i> Cửa hàng online
+            <i class="fas fa-external-link-alt" style="font-size:9px;margin-left:auto;opacity:.4"></i>
+        </a>
+        <div class="has-sub @(new[]{"Report_Revenue","Report_Inventory"}.Contains(ViewData["ActiveMenu"] as string) ? "open" : "")">
+            <a href="#" onclick="toggleSub(this);return false;">
+                <i class="fas fa-chart-bar ni"></i> Báo cáo <i class="fas fa-chevron-right chev"></i>
+            </a>
+            <div class="sb-sub">
+                <a asp-controller="Report" asp-action="Revenue" class="@(ViewData["ActiveMenu"] as string == "Report_Revenue" ? "act" : "")">Doanh thu</a>
+                <a asp-controller="Report" asp-action="Inventory" class="@(ViewData["ActiveMenu"] as string == "Report_Inventory" ? "act" : "")">Tồn kho</a>
+            </div>
+        </div>
+        <a asp-controller="User" asp-action="Index" class="@(ViewData["ActiveMenu"] as string == "User" ? "act" : "")">
+            <i class="fas fa-user-cog ni"></i> Người dùng
+        </a>
+        }
+    </nav>
+</aside>
+
+<div class="main">
+    <header class="topbar">
+        <div class="topbar-l">
+            <button class="tb-toggle" onclick="toggleSidebar()" title="Toggle sidebar"><i class="fas fa-bars"></i></button>
+            <div class="tb-bc">
+                <a href="/Dashboard"><i class="fas fa-home"></i></a>
+                <span style="opacity:.4;margin:0 2px">/</span>
+                <span style="color:var(--text);font-weight:500">@ViewData["Title"]</span>
+            </div>
+        </div>
+        <div class="topbar-r">
+            <a href="/Shop" target="_blank" class="tb-btn d-none d-md-flex">
+                <i class="fas fa-store" style="color:var(--accent)"></i> Cửa hàng
+            </a>
+            <div class="tb-notif" title="Thông báo">
+                <i class="fas fa-bell"></i>
+                <span class="dot"></span>
+            </div>
+            <div class="um">
+                <div class="um-trig" onclick="toggleDd()">
+                    <div class="av">@(User.Identity?.Name?.Substring(0,1).ToUpper() ?? "A")</div>
+                    <span class="d-none d-md-inline" style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@User.Identity?.Name</span>
+                    <i class="fas fa-chevron-down" style="font-size:9px;color:var(--muted)"></i>
+                </div>
+                <div class="um-dd" id="userDd">
+                    <div class="um-dd-hd">
+                        <div class="nm">@User.Identity?.Name</div>
+                        <div class="rl">@(User.IsInRole("Admin") ? "Quản trị viên" : User.IsInRole("Cashier") ? "Thu ngân" : "Nhân viên")</div>
+                    </div>
+                    <div class="um-dd-div"></div>
+                    <a href="/Dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                    <a href="/Shop" target="_blank"><i class="fas fa-store"></i> Cửa hàng</a>
+                    <div class="um-dd-div"></div>
+                    <a asp-controller="Account" asp-action="Logout" class="dng">
+                        <i class="fas fa-sign-out-alt"></i> Đăng xuất
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="pg">
+        <div class="pg-hd">
+            <div>
+                <h1 class="pg-title">@ViewData["Title"]</h1>
+                @if (ViewData["PageSub"] != null) { <div class="pg-sub">@ViewData["PageSub"]</div> }
+            </div>
+            @if (ViewData["PageAction"] != null) { <div>@Html.Raw(ViewData["PageAction"])</div> }
+        </div>
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show mb-3">
+                <i class="fas fa-check-circle mr-2"></i>@TempData["Success"]
+                <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show mb-3">
+                <i class="fas fa-exclamation-circle mr-2"></i>@TempData["Error"]
+                <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+            </div>
+        }
+        @RenderBody()
+    </div>
+
+    <footer class="adm-ft">
+        <span>Siêu Thị ZZZ &copy; @DateTime.Now.Year</span>
+        <span>v1.0.0</span>
+    </footer>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/moment/moment.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    function toggleSidebar(){document.body.classList.toggle('sb-off')}
+    function toggleSub(el){el.closest('.has-sub').classList.toggle('open')}
+    function toggleDd(){document.getElementById('userDd').classList.toggle('show')}
+    document.addEventListener('click',function(e){if(!e.target.closest('.um'))document.getElementById('userDd')?.classList.remove('show')})
+    setTimeout(function(){$('.alert:not(.alert-permanent)').fadeOut('slow')},5000)
+    toastr.options={closeButton:true,progressBar:true,positionClass:"toast-top-right",timeOut:3000}
+</script>
+@RenderSection("Scripts", required: false)
+</body>
+</html>

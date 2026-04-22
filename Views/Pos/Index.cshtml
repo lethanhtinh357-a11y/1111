@@ -1,0 +1,340 @@
+@model SupermarketManagement.Models.ViewModels.PosViewModel
+@{
+    ViewData["Title"] = "Bán hàng POS";
+    ViewData["ActiveMenu"] = "Pos";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+<style>
+    .pos-wrap{display:grid;grid-template-columns:1fr 360px;gap:16px;height:calc(100vh - 130px);min-height:560px}
+    .pos-left{display:flex;flex-direction:column;gap:12px;overflow:hidden}
+    .pos-right{display:flex;flex-direction:column;background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+    .pos-search-bar{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;flex-shrink:0}
+    .pos-search-bar .form-control{height:38px;font-size:13px;border-radius:8px;border-color:var(--border)}
+    .pos-search-bar .form-control:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+    .pos-grid-wrap{flex:1;overflow-y:auto;background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px}
+    .pos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+    .pos-card{border:1.5px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:all .18s;background:#fff;position:relative}
+    .pos-card:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(99,102,241,.15);transform:translateY(-2px)}
+    .pos-card:active{transform:scale(.97)}
+    .pos-card img{width:100%;height:100px;object-fit:cover;display:block;background:#f8fafc}
+    .pos-card-body{padding:8px 10px}
+    .pos-card-name{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+    .pos-card-price{font-size:13px;font-weight:800;color:#e11d48}
+    .pos-card-stock{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:20px}
+    .pos-card.oos{opacity:.5;pointer-events:none}
+    .cart-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+    .cart-head-title{font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+    .cart-badge{background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;min-width:22px;text-align:center}
+    .cart-clear{font-size:12px;color:var(--muted);cursor:pointer;border:none;background:none;padding:0}
+    .cart-clear:hover{color:#ef4444}
+    .cart-items{flex:1;overflow-y:auto;padding:8px 0}
+    .cart-item{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #f8fafc}
+    .cart-item:last-child{border-bottom:none}
+    .ci-name{flex:1;min-width:0}
+    .ci-name-text{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ci-price{font-size:11px;color:var(--muted);margin-top:1px}
+    .ci-qty{display:flex;align-items:center;gap:4px;flex-shrink:0}
+    .ci-qty-btn{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--border);background:#fff;color:var(--text);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;line-height:1}
+    .ci-qty-btn:hover{border-color:var(--accent);color:var(--accent)}
+    .ci-qty-val{width:28px;text-align:center;font-size:13px;font-weight:700;color:var(--text)}
+    .ci-total{font-size:13px;font-weight:700;color:var(--text);min-width:72px;text-align:right;flex-shrink:0}
+    .ci-del{width:22px;height:22px;border-radius:6px;border:none;background:none;color:#cbd5e1;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:color .15s;flex-shrink:0}
+    .ci-del:hover{color:#ef4444}
+    .cart-foot{border-top:1px solid var(--border);padding:14px 16px;flex-shrink:0;background:#fafafa}
+    .cf-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .cf-lbl{font-size:12px;color:var(--muted);font-weight:500}
+    .cf-total-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px dashed var(--border);border-bottom:1px dashed var(--border);margin-bottom:10px}
+    .cf-total-lbl{font-size:13px;font-weight:700;color:var(--text)}
+    .cf-total-val{font-size:22px;font-weight:800;color:#e11d48}
+    .cf-change-val{font-size:14px;font-weight:700}
+    .cf-change-val.ok{color:#059669}.cf-change-val.err{color:#ef4444}
+    .cf-input{height:36px;font-size:13px;font-weight:700;border-radius:8px;border-color:var(--border);text-align:right}
+    .cf-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+    .cf-select{height:36px;font-size:13px;border-radius:8px;border-color:var(--border)}
+    .btn-checkout{width:100%;height:48px;border-radius:10px;font-size:15px;font-weight:800;background:linear-gradient(135deg,#6366f1,#4f46e5);border:none;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;margin-top:10px}
+    .btn-checkout:hover:not(:disabled){background:linear-gradient(135deg,#4f46e5,#4338ca);box-shadow:0 4px 16px rgba(99,102,241,.4);transform:translateY(-1px)}
+    .btn-checkout:disabled{opacity:.6;cursor:not-allowed;transform:none}
+    .cart-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);padding:30px}
+    .cart-empty i{font-size:40px;opacity:.25;margin-bottom:10px}
+    .cart-empty p{font-size:13px;margin:0}
+    .pay-pills{display:flex;gap:6px;margin-bottom:10px}
+    .pay-pill{flex:1;padding:6px 4px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;text-align:center;transition:all .15s}
+    .pay-pill.active{border-color:var(--accent);background:#eef2ff;color:var(--accent)}
+    .pay-pill:hover:not(.active){border-color:#c7d2fe;color:var(--accent)}
+    .pos-grid-wrap::-webkit-scrollbar,.cart-items::-webkit-scrollbar{width:4px}
+    .pos-grid-wrap::-webkit-scrollbar-thumb,.cart-items::-webkit-scrollbar-thumb{background:#e2e8f0;border-radius:2px}
+</style>
+}
+
+<div class="pos-wrap">
+    <div class="pos-left">
+        <div class="pos-search-bar">
+            <div style="position:relative;flex:1">
+                <i class="fas fa-search" style="position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none"></i>
+                <input type="text" id="searchProduct" class="form-control" placeholder="Tìm tên sản phẩm hoặc barcode..." autocomplete="off" style="padding-left:34px">
+            </div>
+            <select id="categoryFilter" class="form-control select2" style="width:200px">
+                <option value="">Tất cả danh mục</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.CategoryId">@cat.CategoryName</option>
+                }
+            </select>
+        </div>
+        <div class="pos-grid-wrap">
+            <div class="pos-grid" id="productGrid">
+                <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)">
+                    <i class="fas fa-spinner fa-spin fa-2x d-block mb-2"></i>Đang tải...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="pos-right">
+        <div class="cart-head">
+            <div class="cart-head-title">
+                <i class="fas fa-shopping-cart" style="color:var(--accent)"></i>
+                Giỏ hàng
+                <span class="cart-badge" id="cartCount">0</span>
+            </div>
+            <button class="cart-clear" onclick="clearCart()"><i class="fas fa-trash-alt mr-1"></i>Xóa</button>
+        </div>
+
+        <div class="cart-items" id="cartItems">
+            <div class="cart-empty">
+                <i class="fas fa-shopping-basket"></i>
+                <p>Chưa có sản phẩm</p>
+                <p style="font-size:11px;margin-top:4px">Chọn sản phẩm bên trái để thêm</p>
+            </div>
+        </div>
+
+        <div class="cart-foot">
+            <div class="cf-row" style="margin-bottom:6px">
+                <div class="cf-lbl"><i class="fas fa-user mr-1"></i>Khách hàng</div>
+            </div>
+            <select id="customerId" class="form-control cf-select w-100" style="margin-bottom:10px">
+                <option value="">Khách lẻ</option>
+                @foreach (var cus in Model.Customers)
+                {
+                    <option value="@cus.CustomerId">@cus.CustomerName — @cus.Phone</option>
+                }
+            </select>
+
+            <div class="cf-total-row">
+                <div class="cf-total-lbl">Tổng cộng</div>
+                <div class="cf-total-val" id="lblTotal">0 ₫</div>
+            </div>
+
+            <div class="pay-pills" id="payPills">
+                <div class="pay-pill active" data-val="Cash" onclick="selectPay(this)">
+                    <i class="fas fa-money-bill-wave d-block mb-1" style="font-size:14px"></i>Tiền mặt
+                </div>
+                <div class="pay-pill" data-val="Transfer" onclick="selectPay(this)">
+                    <i class="fas fa-university d-block mb-1" style="font-size:14px"></i>Chuyển khoản
+                </div>
+                <div class="pay-pill" data-val="Card" onclick="selectPay(this)">
+                    <i class="fas fa-credit-card d-block mb-1" style="font-size:14px"></i>Thẻ
+                </div>
+            </div>
+            <input type="hidden" id="paymentMethod" value="Cash">
+
+            <div class="cf-row">
+                <div class="cf-lbl">Khách đưa</div>
+                <div style="width:140px">
+                    <input type="number" id="txtPaid" class="form-control cf-input w-100" value="0" min="0">
+                </div>
+            </div>
+            <div class="cf-row" style="margin-bottom:0">
+                <div class="cf-lbl">Tiền thối</div>
+                <div class="cf-change-val ok" id="lblChange">0 ₫</div>
+            </div>
+
+            <button type="button" id="btnCheckout" class="btn-checkout" disabled>
+                <i class="fas fa-check-circle"></i> THANH TOÁN
+            </button>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+    let cart = [];
+    let totalAmount = 0;
+
+    $(function() {
+        $('.select2').select2({ theme: 'bootstrap4', width: '100%' });
+        loadProducts();
+        $('#searchProduct').on('keyup', loadProducts);
+        $('#categoryFilter').on('change', loadProducts);
+        $('#txtPaid').on('input', calcChange);
+        $('#btnCheckout').on('click', checkout);
+    });
+
+    function fmt(n) { return new Intl.NumberFormat('vi-VN').format(n) + ' \u20ab'; }
+    function escH(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    function loadProducts() {
+        $.get('/Pos/GetProducts', { search: $('#searchProduct').val(), categoryId: $('#categoryFilter').val() }, renderGrid);
+    }
+
+    function renderGrid(products) {
+        if (!products.length) {
+            $('#productGrid').html('<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);font-size:13px"><i class="fas fa-search fa-2x d-block mb-2" style="opacity:.3"></i>Không tìm thấy sản phẩm</div>');
+            return;
+        }
+        let html = products.map(p => {
+            let img = p.imageUrl || '/images/products/default.png';
+            let oos = p.stockQuantity <= 0 ? 'oos' : '';
+            return '<div class="pos-card ' + oos + '" onclick="addToCart(' + p.productId + ',\'' + escH(p.productName) + '\',' + p.price + ',' + p.stockQuantity + ')">'
+                + '<img src="' + img + '" alt="' + escH(p.productName) + '" onerror="this.src=\'/images/products/default.png\'">'
+                + '<span class="pos-card-stock">Kho: ' + p.stockQuantity + '</span>'
+                + '<div class="pos-card-body">'
+                + '<div class="pos-card-name" title="' + escH(p.productName) + '">' + escH(p.productName) + '</div>'
+                + '<div class="pos-card-price">' + fmt(p.price) + '</div>'
+                + '</div></div>';
+        }).join('');
+        $('#productGrid').html(html);
+    }
+
+    function addToCart(id, name, price, maxStock) {
+        let ex = cart.find(c => c.productId === id);
+        if (ex) {
+            if (ex.quantity < maxStock) ex.quantity++;
+            else { toastr.warning('Không đủ số lượng trong kho!'); return; }
+        } else {
+            cart.push({ productId: id, productName: name, price: price, quantity: 1, maxStock: maxStock });
+        }
+        renderCart();
+    }
+
+    function changeQty(id, delta) {
+        let item = cart.find(c => c.productId === id);
+        if (!item) return;
+        let nq = item.quantity + delta;
+        if (nq <= 0) { removeFromCart(id); return; }
+        if (nq > item.maxStock) { toastr.warning('Không đủ tồn kho!'); return; }
+        item.quantity = nq;
+        renderCart();
+    }
+
+    function removeFromCart(id) { cart = cart.filter(c => c.productId !== id); renderCart(); }
+    function clearCart() { if (!cart.length) return; cart = []; renderCart(); }
+
+    function renderCart() {
+        totalAmount = cart.reduce(function(s, i) { return s + i.price * i.quantity; }, 0);
+        $('#cartCount').text(cart.reduce(function(s, i) { return s + i.quantity; }, 0));
+        $('#lblTotal').text(fmt(totalAmount));
+
+        if (!cart.length) {
+            $('#cartItems').html('<div class="cart-empty"><i class="fas fa-shopping-basket"></i><p>Chưa có sản phẩm</p><p style="font-size:11px;margin-top:4px">Chọn sản phẩm bên trái để thêm</p></div>');
+            $('#txtPaid').val(0);
+            calcChange();
+            return;
+        }
+
+        let html = cart.map(function(item) {
+            return '<div class="cart-item">'
+                + '<div class="ci-name"><div class="ci-name-text" title="' + escH(item.productName) + '">' + escH(item.productName) + '</div>'
+                + '<div class="ci-price">' + fmt(item.price) + '</div></div>'
+                + '<div class="ci-qty">'
+                + '<button class="ci-qty-btn" onclick="changeQty(' + item.productId + ',-1)">&#8722;</button>'
+                + '<span class="ci-qty-val">' + item.quantity + '</span>'
+                + '<button class="ci-qty-btn" onclick="changeQty(' + item.productId + ',1)">+</button>'
+                + '</div>'
+                + '<div class="ci-total">' + fmt(item.price * item.quantity) + '</div>'
+                + '<button class="ci-del" onclick="removeFromCart(' + item.productId + ')"><i class="fas fa-times"></i></button>'
+                + '</div>';
+        }).join('');
+        $('#cartItems').html(html);
+        $('#txtPaid').val(totalAmount);
+        calcChange();
+    }
+
+    function calcChange() {
+        let paid = parseFloat($('#txtPaid').val()) || 0;
+        let change = paid - totalAmount;
+        let el = $('#lblChange');
+        if (change < 0) {
+            el.text('Thiếu ' + fmt(Math.abs(change))).removeClass('ok').addClass('err');
+            $('#btnCheckout').prop('disabled', true);
+        } else {
+            el.text(fmt(change)).removeClass('err').addClass('ok');
+            $('#btnCheckout').prop('disabled', cart.length === 0);
+        }
+    }
+
+    function selectPay(el) {
+        $('#payPills .pay-pill').removeClass('active');
+        $(el).addClass('active');
+        $('#paymentMethod').val($(el).data('val'));
+    }
+
+    function checkout() {
+        if (!cart.length) { toastr.warning('Giỏ hàng trống!'); return; }
+        let paid = parseFloat($('#txtPaid').val()) || 0;
+        if (paid < totalAmount) { toastr.error('Khách chưa thanh toán đủ!'); return; }
+
+        let req = {
+            customerId: $('#customerId').val(),
+            paymentMethod: $('#paymentMethod').val(),
+            paid: paid,
+            items: cart.map(function(c) { return { productId: c.productId, quantity: c.quantity, price: c.price }; })
+        };
+
+        $('#btnCheckout').prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-2"></i>Đang xử lý...');
+
+        $.ajax({
+            url: '/Pos/Checkout', type: 'POST', contentType: 'application/json',
+            headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+            data: JSON.stringify(req),
+            success: function(res) {
+                if (res.success) {
+                    toastr.success('Thanh toán thành công! Đơn #' + res.orderId);
+                    printReceipt(req, res.orderId, res.total, res.change);
+                    cart = [];
+                    $('#customerId').val('').trigger('change');
+                    renderCart();
+                    loadProducts();
+                } else { toastr.error(res.message || 'Lỗi khi thanh toán'); }
+            },
+            error: function() { toastr.error('Lỗi kết nối máy chủ'); },
+            complete: function() { $('#btnCheckout').html('<i class="fas fa-check-circle mr-2"></i>THANH TOÁN').prop('disabled', cart.length === 0); }
+        });
+    }
+
+    function printReceipt(req, orderId, total, change) {
+        let custName = req.customerId ? $('#customerId option:selected').text() : 'Khách lẻ';
+        let payLabel = $('#payPills .pay-pill.active').text().trim();
+        let itemsHtml = cart.map(function(i) {
+            return '<tr><td>' + escH(i.productName) + '</td><td style="text-align:center">' + i.quantity + '</td>'
+                + '<td style="text-align:right">' + fmt(i.price) + '</td>'
+                + '<td style="text-align:right">' + fmt(i.price * i.quantity) + '</td></tr>';
+        }).join('');
+        let html = '<html><head><title>Hoa don #' + orderId + '</title>'
+            + '<style>body{font-family:monospace;width:300px;margin:0 auto;padding:16px;font-size:13px}'
+            + 'h2,p{text-align:center;margin:4px 0}hr{border:none;border-top:1px dashed #000;margin:8px 0}'
+            + 'table{width:100%;border-collapse:collapse}td,th{padding:2px 0}'
+            + '.tot{font-size:15px;font-weight:bold;text-align:right}</style></head><body>'
+            + '<h2>SIEU THI ZZZ</h2><p>HOA DON BAN LE</p><hr>'
+            + '<div>So HD: #' + orderId + '</div>'
+            + '<div>Ngay: ' + new Date().toLocaleString('vi-VN') + '</div>'
+            + '<div>Khach: ' + custName + '</div><hr>'
+            + '<table><thead><tr><th>San pham</th><th>SL</th><th>Don gia</th><th>T.Tien</th></tr></thead>'
+            + '<tbody>' + itemsHtml + '</tbody></table><hr>'
+            + '<div class="tot">Tong: ' + fmt(total) + '</div>'
+            + '<div style="text-align:right">Khach dua: ' + fmt(req.paid) + '</div>'
+            + '<div style="text-align:right">Tien thoi: ' + fmt(change) + '</div>'
+            + '<div style="text-align:right">PTTT: ' + payLabel + '</div><hr>'
+            + '<p>Cam on quy khach. Hen gap lai!</p>'
+            + '<scr' + 'ipt>window.onload=function(){window.print();window.close();}<\/scr' + 'ipt>'
+            + '</body></html>';
+        let w = window.open('', '', 'width=400,height=600');
+        w.document.write(html);
+        w.document.close();
+    }
+</script>
+}

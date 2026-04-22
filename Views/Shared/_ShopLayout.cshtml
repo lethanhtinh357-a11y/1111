@@ -1,0 +1,457 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – Siêu Thị ZZZ | Tươi ngon mỗi ngày</title>
+    <meta name="description" content="@(ViewData["MetaDesc"] ?? "Siêu Thị ZZZ – Mua sắm thực phẩm tươi ngon, giao hàng nhanh, giá tốt mỗi ngày.")" />
+    <meta name="keywords" content="siêu thị, mua sắm online, thực phẩm tươi, giao hàng nhanh, ZZZ" />
+    <meta property="og:title" content="@ViewData["Title"] – Siêu Thị ZZZ" />
+    <meta property="og:description" content="@(ViewData["MetaDesc"] ?? "Siêu Thị ZZZ – Tươi ngon mỗi ngày")" />
+    <meta property="og:type" content="website" />
+    @if (ViewData["OgImage"] != null) {
+        <meta property="og:image" content="@ViewData["OgImage"]" />
+    }
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@ViewData["Title"] – Siêu Thị ZZZ" />
+    <meta name="twitter:description" content="@(ViewData["MetaDesc"] ?? "Siêu Thị ZZZ – Tươi ngon mỗi ngày")" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root{--green:#1a5c38;--green2:#2d7a4f;--green-light:#e8f5ee;--red:#E53935;--red-dark:#C62828;--lime:#b5e550;--lime2:#a3d900;--text:#1a1a1a;--text2:#555;--bg:#f5f6f5;--white:#fff;--border:#e4e8e4;--sh:0 2px 12px rgba(0,0,0,.08)}
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'Be Vietnam Pro',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+        a{text-decoration:none;color:inherit}img{max-width:100%}
+        /* TICKER */
+        .zzz-ticker{background:var(--green);color:#fff;font-size:12.5px;padding:7px 0;overflow:hidden}
+        .ticker-track{display:flex;white-space:nowrap;animation:ticker 30s linear infinite}
+        .ticker-track:hover{animation-play-state:paused}
+        .ticker-item{padding:0 36px;display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
+        .ticker-item i{color:var(--lime)}
+        @@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+        /* HEADER */
+        .zzz-header{background:var(--green);position:sticky;top:0;z-index:1000;padding:10px 0}
+        .zzz-logo{display:flex;align-items:center;gap:8px;text-decoration:none;flex-shrink:0}
+        .zzz-logo-box{background:var(--lime);color:var(--green);font-size:20px;font-weight:900;padding:5px 11px;border-radius:8px;line-height:1;font-style:italic}
+        .zzz-logo-name{font-size:14px;font-weight:800;color:#fff;line-height:1.2}
+        .zzz-logo-tag{font-size:10px;color:rgba(255,255,255,.7);display:block}
+        .zzz-search{flex:1;max-width:500px}
+        .zzz-search .sg{display:flex;border-radius:24px;overflow:hidden;background:#fff;border:2px solid var(--lime)}
+        .zzz-search input{flex:1;border:none;padding:9px 16px;font-size:13.5px;outline:none;font-family:inherit;background:transparent}
+        .zzz-search .sbtn{background:var(--lime);color:var(--green);border:none;padding:0 18px;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s}
+        .zzz-search .sbtn:hover{background:var(--lime2)}
+        .hico{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 10px;border-radius:8px;cursor:pointer;background:none;border:none;color:#fff;transition:background .15s,transform .3s;position:relative;text-decoration:none}
+        .hico:hover{background:rgba(255,255,255,.15);color:#fff}
+        .hico i{font-size:20px}.hico .lbl{font-size:10.5px;font-weight:600;white-space:nowrap}
+        .hico .cnt{position:absolute;top:0;right:4px;background:var(--red);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+        /* CATNAV */
+        .zzz-catnav{background:var(--green2);border-bottom:3px solid var(--lime)}
+        .zzz-catnav .inner{display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none}
+        .zzz-catnav .inner::-webkit-scrollbar{display:none}
+        .zzz-catnav .cat-all{display:flex;align-items:center;gap:6px;background:var(--lime);color:var(--green);padding:10px 16px;font-size:13px;font-weight:800;white-space:nowrap;flex-shrink:0}
+        .zzz-catnav a.cat-link{display:flex;align-items:center;padding:10px 14px;font-size:13px;font-weight:500;color:rgba(255,255,255,.9);white-space:nowrap;border-bottom:3px solid transparent;transition:color .15s,border-color .15s;flex-shrink:0}
+        .zzz-catnav a.cat-link:hover,.zzz-catnav a.cat-link.active{color:#fff;border-bottom-color:var(--lime)}
+        .zzz-catnav a.cat-link.hot{color:var(--lime);font-weight:700}
+        /* PRODUCT CARD */
+        .pcard{background:#fff;border-radius:12px;border:1px solid var(--border);overflow:hidden;transition:box-shadow .2s,transform .2s;display:flex;flex-direction:column;height:100%}
+        .pcard:hover{box-shadow:0 6px 24px rgba(0,0,0,.12);transform:translateY(-3px)}
+        .pcard .pimg{position:relative;background:#fafafa;padding:16px;aspect-ratio:1;overflow:hidden;display:flex;align-items:center;justify-content:center}
+        .pcard .pimg img{width:100%;height:100%;object-fit:contain;transition:transform .3s}
+        .pcard:hover .pimg img{transform:scale(1.06)}
+        .pcard .disc-badge{position:absolute;top:8px;left:8px;background:var(--red);color:#fff;font-size:11px;font-weight:800;padding:3px 7px;border-radius:4px}
+        .pcard .wish-btn{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.9);border:none;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#ccc;font-size:14px;transition:color .15s}
+        .pcard .wish-btn:hover{color:var(--red)}
+        .pcard .pbody{padding:10px 12px 12px;flex:1;display:flex;flex-direction:column}
+        .pcard .pcat{font-size:11px;color:var(--text2);margin-bottom:2px}
+        .pcard .pname{font-size:13px;font-weight:600;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;margin-bottom:3px}
+        .pcard .pname:hover{color:var(--green)}
+        .pcard .punit{font-size:11px;color:#999;margin-bottom:6px}
+        .pcard .pprice-sale{font-size:17px;font-weight:900;color:var(--green)}
+        .pcard .pprice-orig{font-size:12px;color:#aaa;text-decoration:line-through;margin-left:4px}
+        .pcard .padd-wrap{margin-top:auto;padding-top:8px}
+        .pcard .padd-btn{background:var(--green-light);border:1.5px solid var(--green);color:var(--green);border-radius:24px;padding:7px 12px;font-size:13px;font-weight:700;width:100%;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px}
+        .pcard .padd-btn:hover{background:var(--green);color:#fff}
+        .pcard .padd-btn:disabled{border-color:#ccc;color:#ccc;background:#f5f5f5;cursor:not-allowed}
+        .pcard .qty-ctrl{display:flex;align-items:center;justify-content:space-between;background:var(--green);border-radius:24px;overflow:hidden;width:100%}
+        .pcard .qty-ctrl button{background:none;border:none;color:#fff;font-size:18px;font-weight:700;padding:5px 14px;cursor:pointer;line-height:1}
+        .pcard .qty-ctrl span{color:#fff;font-weight:700;font-size:14px;min-width:24px;text-align:center}
+        /* SECTION HEAD */
+        .sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+        .sec-head .title{font-size:20px;font-weight:800;color:var(--text)}
+        .sec-head .see-all{font-size:13px;color:var(--red);font-weight:600}
+        .sec-head .see-all:hover{text-decoration:underline}
+        /* BREADCRUMB */
+        .zzz-bc{font-size:13px;padding:8px 0;color:var(--text2)}
+        .zzz-bc a{color:var(--green)}.zzz-bc .sep{margin:0 6px;color:#ccc}
+        /* FLY TO CART */
+        .fly-img{position:fixed;width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid var(--green);z-index:9999;pointer-events:none;transition:all .75s cubic-bezier(.25,.46,.45,.94)}
+        /* TOAST */
+        .zzz-toast{position:fixed;top:80px;right:20px;z-index:9999;background:#fff;border-left:4px solid var(--green);border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.15);padding:12px 18px;min-width:280px;display:none;align-items:center;gap:10px;font-size:14px;font-weight:500}
+        .zzz-toast.err{border-left-color:var(--red)}
+        .zzz-toast i{font-size:18px}.zzz-toast.err i{color:var(--red)}.zzz-toast:not(.err) i{color:var(--green)}
+        /* FOOTER */
+        .zzz-footer{background:#fff;border-top:1px solid var(--border);margin-top:56px}
+        .ft-trust{background:var(--green-light);border-bottom:1px solid var(--border);padding:20px 0}
+        .trust-item{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+        .trust-item i{font-size:28px;color:var(--green)}.trust-item span{font-size:12px;font-weight:600;color:var(--text)}
+        .ft-main{padding:36px 0 20px}
+        .zzz-footer h6{font-size:13px;font-weight:800;color:var(--text);margin-bottom:14px;text-transform:uppercase;letter-spacing:.5px}
+        .zzz-footer ul{list-style:none;padding:0;margin:0}.zzz-footer ul li{margin-bottom:8px}
+        .zzz-footer ul li a{font-size:13px;color:var(--text2);transition:color .15s}.zzz-footer ul li a:hover{color:var(--green)}
+        .ft-bottom{background:var(--green);color:rgba(255,255,255,.8);padding:14px 0;font-size:12px;text-align:center}
+        .ft-bottom a{color:rgba(255,255,255,.7);margin:0 8px}.ft-bottom a:hover{color:#fff}
+        .pay-badge{display:inline-flex;align-items:center;justify-content:center;background:#f5f5f5;border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;color:var(--text);margin:2px}
+        /* FOOTER ANIMATED TICKER */
+        .ft-ticker{background:var(--green);padding:12px 0;overflow:hidden}
+        .ft-ticker-track{display:flex;white-space:nowrap;animation:ticker 22s linear infinite}
+        .ft-ticker-track:hover{animation-play-state:paused}
+        .ft-ticker-item{padding:0 32px;display:inline-flex;align-items:center;gap:8px;color:rgba(255,255,255,.9);font-size:13px;font-weight:600;flex-shrink:0}
+        .ft-ticker-item i{color:var(--lime);font-size:14px}
+        /* MISC */
+        .btn-green{background:var(--green);color:#fff;border:none;border-radius:8px;font-weight:700;padding:9px 22px;transition:background .15s}
+        .btn-green:hover{background:var(--green2);color:#fff}
+        .btn-outline-green{background:none;color:var(--green);border:1.5px solid var(--green);border-radius:8px;font-weight:700;padding:9px 22px;transition:all .15s}
+        .btn-outline-green:hover{background:var(--green);color:#fff}
+        .text-green{color:var(--green)!important}.bg-green{background:var(--green)!important}
+        .mob-bar{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--green);z-index:999;padding:10px 20px}
+        .mob-bar a{color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+        @@media(max-width:767px){.mob-bar{display:block}body{padding-bottom:56px}.zzz-ticker{display:none}}
+        @@media(max-width:575px){.zzz-logo-name{display:none}}
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body>
+
+<!-- TICKER -->
+<div class="zzz-ticker d-none d-md-block">
+    <div class="ticker-track">
+        @{var tickerItems = new[]{("fa-bolt","Flash Sale – Giảm đến 50% hôm nay"),("fa-truck","Miễn phí giao hàng đơn từ 300.000₫"),("fa-leaf","Rau củ quả tươi nhập hàng ngày"),("fa-shield-alt","Cam kết hàng chính hãng 100%"),("fa-headset","Hỗ trợ 24/7 – Hotline 1900 1880"),("fa-gift","Tặng voucher 10% cho khách hàng mới"),("fa-clock","Giao hàng trong ngày – Đặt trước 14h"),("fa-star","Hơn 1000 sản phẩm chất lượng cao")};
+        foreach(var t in tickerItems){<span class="ticker-item"><i class="fas @t.Item1"></i>@t.Item2</span>}
+        foreach(var t in tickerItems){<span class="ticker-item"><i class="fas @t.Item1"></i>@t.Item2</span>}}
+    </div>
+</div>
+
+<!-- HEADER -->
+<header class="zzz-header">
+    <div class="container">
+        <div class="d-flex align-items-center gap-3">
+            <a href="/Shop" class="zzz-logo me-1">
+                <div class="zzz-logo-box">ZZZ</div>
+                <div>
+                    <span class="zzz-logo-name">Siêu Thị ZZZ</span>
+                    <span class="zzz-logo-tag">Tươi ngon mỗi ngày</span>
+                </div>
+            </a>
+            <div class="zzz-search d-none d-md-block">
+                <form method="get" action="/Shop">
+                    <div class="sg">
+                        <input type="text" name="keyword" placeholder="Tìm kiếm sản phẩm, danh mục..." value="@ViewBag.SearchKeyword" autocomplete="off" />
+                        <button class="sbtn" type="submit"><i class="fas fa-search"></i></button>
+                    </div>
+                </form>
+            </div>
+            <div class="d-flex align-items-center ms-auto gap-1">
+                @if (User.Identity?.IsAuthenticated == true && User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value == "Customer")
+                {
+                    <div class="dropdown">
+                        <button class="hico dropdown-toggle border-0" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle"></i>
+                            <span class="lbl d-none d-md-block">@(User.FindFirst("FullName")?.Value?.Split(' ').Last() ?? "Tài khoản")</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width:210px;border-radius:10px">
+                            <li class="px-3 py-2 border-bottom">
+                                <div class="fw-bold" style="font-size:14px">@(User.FindFirst("FullName")?.Value ?? User.Identity.Name)</div>
+                                <small class="text-muted">Thành viên ZZZ</small>
+                            </li>
+                            <li><a class="dropdown-item py-2" href="/Profile"><i class="fas fa-user me-2 text-muted"></i>Hồ sơ của tôi</a></li>
+                            <li><a class="dropdown-item py-2" href="/MyOrders"><i class="fas fa-box me-2 text-muted"></i>Đơn hàng của tôi</a></li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li><a class="dropdown-item py-2 text-danger" href="/CustomerAuth/Logout"><i class="fas fa-sign-out-alt me-2"></i>Đăng xuất</a></li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <div class="dropdown">
+                        <button class="hico dropdown-toggle border-0" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle"></i>
+                            <span class="lbl d-none d-md-block">Đăng nhập</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow p-2" style="min-width:200px;border-radius:10px">
+                            <li class="mb-2"><a href="/CustomerAuth/Login" class="btn btn-green w-100 btn-sm">Đăng nhập</a></li>
+                            <li><a href="/CustomerAuth/Register" class="btn btn-outline-green w-100 btn-sm">Đăng ký</a></li>
+                            <li class="mt-2 px-1"><small class="text-muted">Đăng nhập để tích điểm & nhận ưu đãi</small></li>
+                        </ul>
+                    </div>
+                }
+                <a href="/MyOrders" class="hico d-none d-md-flex">
+                    <i class="fas fa-receipt"></i>
+                    <span class="lbl">Đơn hàng</span>
+                </a>
+                <a href="/Cart" class="hico" id="cart-icon-link">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="lbl d-none d-md-block">Giỏ hàng</span>
+                    <span class="cnt" id="cart-count" style="display:none">0</span>
+                </a>
+            </div>
+        </div>
+        <div class="d-md-none mt-2">
+            <form method="get" action="/Shop">
+                <div class="sg" style="border-radius:20px;overflow:hidden;background:#fff;border:2px solid var(--lime);display:flex">
+                    <input type="text" name="keyword" class="flex-1 border-0 px-3 py-2 outline-none" style="flex:1;border:none;outline:none;font-family:inherit;font-size:13px" placeholder="Tìm kiếm sản phẩm..." value="@ViewBag.SearchKeyword" />
+                    <button type="submit" style="background:var(--lime);color:var(--green);border:none;padding:0 16px;font-weight:700"><i class="fas fa-search"></i></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</header>
+
+<!-- CATEGORY NAV -->
+<nav class="zzz-catnav d-none d-md-block" aria-label="Danh mục sản phẩm">
+    <div class="container">
+        <div class="inner">
+            <div class="cat-all"><i class="fas fa-th-large"></i> DANH MỤC</div>
+            <a class="cat-link @(ViewBag.SelectedCategoryId == null && string.IsNullOrEmpty(ViewBag.SearchKeyword as string) ? "active" : "")" href="/Shop">Tất cả</a>
+            @if (ViewBag.NavCategories != null)
+            {
+                foreach (var cat in (IEnumerable<SupermarketManagement.Models.Category>)ViewBag.NavCategories)
+                {
+                    <a class="cat-link @(ViewBag.SelectedCategoryId?.ToString() == cat.CategoryId.ToString() ? "active" : "")" href="/Shop?categoryId=@cat.CategoryId">@cat.CategoryName</a>
+                }
+            }
+            <a class="cat-link hot ms-auto" href="/Shop?sort=price_asc"><i class="fas fa-bolt me-1"></i>Flash Sale</a>
+            <a class="cat-link hot" href="/Shop?sort=newest"><i class="fas fa-fire me-1"></i>Khuyến mãi</a>
+        </div>
+    </div>
+</nav>
+
+@if (TempData["Success"] != null || TempData["Error"] != null)
+{
+    <div class="container mt-2">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show py-2 mb-2" role="alert">
+                <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show py-2 mb-2" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+                <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+            </div>
+        }
+    </div>
+}
+
+<main class="container py-3">
+    @RenderBody()
+</main>
+
+<!-- FOOTER ANIMATED TICKER -->
+<div class="ft-ticker">
+    <div class="ft-ticker-track">
+        @{var ftItems = new[]{("fa-truck","Giao hàng nhanh trong ngày"),("fa-leaf","Rau củ tươi nhập hàng ngày"),("fa-shield-alt","Hàng chính hãng 100%"),("fa-gift","Ưu đãi thành viên mỗi tuần"),("fa-headset","Hỗ trợ 24/7"),("fa-star","Hơn 1000 sản phẩm"),("fa-bolt","Flash Sale mỗi ngày"),("fa-undo","Đổi trả miễn phí 7 ngày"),("fa-percent","Giảm đến 50% hôm nay"),("fa-map-marker-alt","Nhiều chi nhánh toàn TP.HCM")};
+        foreach(var f in ftItems){<span class="ft-ticker-item"><i class="fas @f.Item1"></i>@f.Item2</span>}
+        foreach(var f in ftItems){<span class="ft-ticker-item"><i class="fas @f.Item1"></i>@f.Item2</span>}}
+    </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="zzz-footer">
+    <div class="ft-trust">
+        <div class="container">
+            <div class="row row-cols-2 row-cols-md-4 g-3">
+                <div class="col"><div class="trust-item"><i class="fas fa-truck"></i><span>Giao hàng nhanh</span><small class="text-muted" style="font-size:11px">Miễn phí đơn 300K+</small></div></div>
+                <div class="col"><div class="trust-item"><i class="fas fa-shield-alt"></i><span>Hàng chính hãng</span><small class="text-muted" style="font-size:11px">Cam kết 100%</small></div></div>
+                <div class="col"><div class="trust-item"><i class="fas fa-undo-alt"></i><span>Đổi trả dễ dàng</span><small class="text-muted" style="font-size:11px">Trong vòng 7 ngày</small></div></div>
+                <div class="col"><div class="trust-item"><i class="fas fa-headset"></i><span>Hỗ trợ 24/7</span><small class="text-muted" style="font-size:11px">Hotline 1900 1880</small></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="ft-main">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="zzz-logo-box" style="font-size:18px;padding:5px 10px">ZZZ</div>
+                        <div><div style="font-size:15px;font-weight:800">Siêu Thị ZZZ</div><div style="font-size:11px;color:var(--text2)">Tươi ngon mỗi ngày</div></div>
+                    </div>
+                    <p style="font-size:13px;color:var(--text2);line-height:1.7">Hệ thống siêu thị ZZZ — mua sắm tiện lợi, giao hàng nhanh, giá cả hợp lý. Cam kết hàng chính hãng 100%.</p>
+                    <div style="font-size:13px;color:var(--text2);line-height:2">
+                        <div><i class="fas fa-phone-alt me-2 text-green"></i>Hotline: <strong>1900 1880</strong> (8:00–21:00)</div>
+                        <div><i class="fas fa-envelope me-2 text-green"></i>support@sieuthizzz.vn</div>
+                        <div><i class="fas fa-map-marker-alt me-2 text-green"></i>123 Đường ABC, Quận 1, TP.HCM</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6>Về ZZZ</h6>
+                    <ul>
+                        <li><a href="#">Giới thiệu ZZZ</a></li>
+                        <li><a href="#">Tin tức mới nhất</a></li>
+                        <li><a href="#">Chương trình thành viên</a></li>
+                        <li><a href="#">Tuyển dụng</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h6>Hỗ trợ khách hàng</h6>
+                    <ul>
+                        <li><a href="#">Câu hỏi thường gặp</a></li>
+                        <li><a href="#">Hướng dẫn đặt hàng</a></li>
+                        <li><a href="#">Chính sách đổi trả</a></li>
+                        <li><a href="#">Chính sách giao hàng</a></li>
+                        <li><a href="#">Chính sách bảo mật</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h6>Phương thức thanh toán</h6>
+                    <div class="d-flex flex-wrap mb-3">
+                        <span class="pay-badge">COD</span><span class="pay-badge">VNPay</span><span class="pay-badge">MoMo</span><span class="pay-badge">ZaloPay</span><span class="pay-badge">Visa</span><span class="pay-badge">Mastercard</span>
+                    </div>
+                    <h6>Kết nối với ZZZ</h6>
+                    <div class="d-flex gap-2 mt-1">
+                        <a href="#" class="d-flex align-items-center justify-content-center rounded-circle" style="width:34px;height:34px;background:#1877f2;color:#fff;font-size:16px"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="d-flex align-items-center justify-content-center rounded-circle" style="width:34px;height:34px;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;font-size:16px"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="d-flex align-items-center justify-content-center rounded-circle" style="width:34px;height:34px;background:#ff0000;color:#fff;font-size:16px"><i class="fab fa-youtube"></i></a>
+                        <a href="#" class="d-flex align-items-center justify-content-center rounded-circle" style="width:34px;height:34px;background:#0088cc;color:#fff;font-size:16px"><i class="fab fa-telegram-plane"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="ft-bottom">
+        <div class="container">
+            &copy; @DateTime.Now.Year <strong>Siêu Thị ZZZ</strong>. Tất cả quyền được bảo lưu.
+            <a href="#">Chính sách bảo mật</a><a href="#">Điều khoản sử dụng</a><a href="#">Sitemap</a>
+        </div>
+    </div>
+</footer>
+
+<div class="mob-bar">
+    <a href="/Cart"><i class="fas fa-shopping-cart"></i>Giỏ hàng (<span id="mob-cart-count">0</span>)</a>
+</div>
+
+<div class="zzz-toast" id="zzz-toast">
+    <i class="fas fa-check-circle"></i>
+    <span id="zzz-toast-msg"></span>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function updateCartCount(){
+    $.get('/Cart/Count',function(d){
+        var c=d.count||0;
+        $('#cart-count').text(c).toggle(c>0);
+        $('#mob-cart-count').text(c);
+    });
+}
+updateCartCount();
+
+function showToast(msg,isErr){
+    var t=document.getElementById('zzz-toast');
+    document.getElementById('zzz-toast-msg').textContent=msg;
+    t.className='zzz-toast'+(isErr?' err':'');
+    t.querySelector('i').className=isErr?'fas fa-times-circle':'fas fa-check-circle';
+    t.style.display='flex';
+    clearTimeout(t._timer);
+    t._timer=setTimeout(function(){t.style.display='none';},3000);
+}
+
+function flyToCart(imgSrc, fromEl) {
+    var cartIcon = document.getElementById('cart-icon-link');
+    if (!cartIcon || !fromEl) return;
+    var fromRect = fromEl.getBoundingClientRect();
+    var toRect = cartIcon.getBoundingClientRect();
+    var fly = document.createElement('div');
+    fly.style.cssText = [
+        'position:fixed',
+        'left:' + (fromRect.left + fromRect.width/2 - 28) + 'px',
+        'top:' + (fromRect.top + fromRect.height/2 - 28) + 'px',
+        'width:56px','height:56px',
+        'border-radius:50%',
+        'background:var(--green)',
+        'border:3px solid var(--lime)',
+        'z-index:9999',
+        'pointer-events:none',
+        'display:flex','align-items:center','justify-content:center',
+        'color:#fff','font-size:20px',
+        'transition:all 0.75s cubic-bezier(0.25,0.46,0.45,0.94)',
+        'overflow:hidden'
+    ].join(';');
+    if (imgSrc) {
+        var img = document.createElement('img');
+        img.src = imgSrc;
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%';
+        fly.appendChild(img);
+    } else {
+        fly.innerHTML = '<i class="fas fa-shopping-cart"></i>';
+    }
+    document.body.appendChild(fly);
+    requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+            fly.style.left = (toRect.left + toRect.width/2 - 14) + 'px';
+            fly.style.top = (toRect.top + toRect.height/2 - 14) + 'px';
+            fly.style.width = '28px';
+            fly.style.height = '28px';
+            fly.style.opacity = '0';
+            fly.style.transform = 'scale(0.1)';
+        });
+    });
+    setTimeout(function(){ if(fly.parentNode) fly.parentNode.removeChild(fly); }, 850);
+}
+
+$(document).on('submit', '.form-add-cart', function(e) {
+    e.preventDefault();
+    var form = $(this);
+    var btn = form.find('button[type=submit]');
+    var origHtml = btn.html();
+
+    // Find product image — look in parent .pcard or #mainImg
+    var imgEl = form.closest('.pcard').find('.pimg img')[0]
+             || document.getElementById('mainImg');
+    var imgSrc = imgEl ? imgEl.src : '';
+
+    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+
+    // Trigger fly animation from button position
+    flyToCart(imgSrc, btn[0]);
+
+    $.ajax({
+        url: form.attr('action'),
+        method: 'POST',
+        data: form.serialize(),
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        success: function(res) {
+            if (res.success) {
+                updateCartCount();
+                showToast(res.message || 'Đã thêm vào giỏ hàng!', false);
+                // Pulse cart icon
+                var ci = document.getElementById('cart-icon-link');
+                if (ci) {
+                    ci.style.transform = 'scale(1.3)';
+                    setTimeout(function(){ ci.style.transform = 'scale(1)'; }, 300);
+                }
+            } else {
+                showToast(res.message || 'Không thể thêm vào giỏ', true);
+            }
+        },
+        error: function(xhr) {
+            if (xhr.status === 401 || xhr.status === 403) {
+                showToast('Vui lòng đăng nhập để thêm vào giỏ hàng', true);
+            } else {
+                showToast('Có lỗi xảy ra, vui lòng thử lại', true);
+            }
+        },
+        complete: function() {
+            btn.prop('disabled', false).html(origHtml);
+        }
+    });
+});
+</script>
+@RenderSection("Scripts", required: false)
+</body>
+</html>

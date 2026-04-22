@@ -1,0 +1,270 @@
+@model SupermarketManagement.Models.ViewModels.CheckoutViewModel
+@{
+    ViewData["Title"] = "Thanh toán";
+    Layout = "~/Views/Shared/_ShopLayout.cshtml";
+}
+
+@section Styles {
+<style>
+    .ck-page-title{font-size:26px;font-weight:800;color:var(--text);text-align:center;margin-bottom:4px}
+    .ck-bc{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--text2);margin-bottom:28px}
+    .ck-bc a{color:var(--text2)}.ck-bc a:hover{color:var(--green)}.ck-bc .sep{color:#ccc}
+
+    /* STEPS */
+    .ck-steps{display:flex;align-items:center;justify-content:center;margin-bottom:32px;gap:0}
+    .ck-step{display:flex;flex-direction:column;align-items:center;gap:5px;position:relative}
+    .ck-step-circle{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;border:2px solid #e0e0e0;background:#fff;color:#bbb;transition:all .2s}
+    .ck-step.done .ck-step-circle{background:var(--green);border-color:var(--green);color:#fff}
+    .ck-step.active .ck-step-circle{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 0 0 4px rgba(26,92,56,.15)}
+    .ck-step-label{font-size:11px;font-weight:600;color:#bbb;white-space:nowrap}
+    .ck-step.done .ck-step-label,.ck-step.active .ck-step-label{color:var(--green)}
+    .ck-step-line{width:80px;height:2px;background:#e0e0e0;margin:0 4px;margin-bottom:20px;transition:background .2s}
+    .ck-step-line.done{background:var(--green)}
+
+    /* SECTION CARD */
+    .ck-card{background:#fff;border-radius:14px;border:1px solid var(--border);overflow:hidden;margin-bottom:16px}
+    .ck-card-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+    .ck-card-head .step-num{width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .ck-card-head .head-title{font-size:14px;font-weight:800;color:var(--text)}
+    .ck-card-body{padding:20px}
+
+    /* FORM */
+    .ck-form-group{margin-bottom:16px}
+    .ck-form-group label{display:block;font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+    .ck-form-group label .req{color:var(--red)}
+    .ck-input{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:11px 14px;font-size:13.5px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s;color:var(--text)}
+    .ck-input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(26,92,56,.1)}
+    .ck-row-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    @@media(max-width:575px){.ck-row-2{grid-template-columns:1fr}}
+
+    /* PAYMENT METHODS */
+    .pay-option{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1.5px solid var(--border);border-radius:12px;margin-bottom:10px;cursor:pointer;transition:all .15s;position:relative}
+    .pay-option:hover{border-color:var(--green);background:#fafff8}
+    .pay-option.selected{border-color:var(--green);background:#f0faf4}
+    .pay-option input[type=radio]{position:absolute;opacity:0;width:0;height:0}
+    .pay-radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+    .pay-option.selected .pay-radio{border-color:var(--green);background:var(--green)}
+    .pay-option.selected .pay-radio::after{content:'';width:8px;height:8px;border-radius:50%;background:#fff}
+    .pay-icon-wrap{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+    .pay-info .pay-name{font-size:14px;font-weight:700;color:var(--text)}
+    .pay-info .pay-desc{font-size:12px;color:var(--text2);margin-top:2px}
+    .pay-badge-tag{margin-left:auto;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;flex-shrink:0}
+
+    /* ORDER SUMMARY */
+    .os-card{background:#fff;border-radius:14px;border:1px solid var(--border);overflow:hidden;position:sticky;top:80px}
+    .os-head{padding:16px 20px;border-bottom:1px solid var(--border)}
+    .os-head h5{font-size:15px;font-weight:800;color:var(--text);margin:0}
+    .os-items{max-height:280px;overflow-y:auto}
+    .os-item{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border)}
+    .os-item img{width:52px;height:52px;object-fit:contain;border-radius:8px;background:#fafafa;border:1px solid var(--border);flex-shrink:0}
+    .os-item .oi-name{font-size:13px;font-weight:600;color:var(--text);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .os-item .oi-qty{font-size:12px;color:var(--text2);margin-top:2px}
+    .os-item .oi-price{font-size:13px;font-weight:800;color:var(--green);flex-shrink:0}
+    .os-totals{padding:16px 20px}
+    .os-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px}
+    .os-row .lbl{color:var(--text2)}.os-row .val{font-weight:600;color:var(--text)}
+    .os-row .val.free{color:var(--green);font-weight:700}
+    .os-divider{border:none;border-top:1px dashed var(--border);margin:12px 0}
+    .os-total-final{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    .os-total-final .lbl{font-size:15px;font-weight:700;color:var(--text)}
+    .os-total-final .val{font-size:24px;font-weight:900;color:var(--green)}
+    .btn-place-order{display:block;width:100%;background:var(--green);color:#fff;border:none;border-radius:30px;padding:15px;font-size:15px;font-weight:800;text-align:center;cursor:pointer;transition:background .15s,transform .15s}
+    .btn-place-order:hover{background:var(--green2);transform:translateY(-1px)}
+    .os-back-link{display:block;text-align:center;font-size:13px;color:var(--green);font-weight:600;margin-top:12px}
+    .os-back-link:hover{text-decoration:underline}
+    .os-secure{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--text2);margin-top:12px}
+    .os-secure i{color:var(--green)}
+</style>
+}
+
+<!-- PAGE TITLE -->
+<div style="text-align:center;margin-bottom:8px">
+    <h1 class="ck-page-title">Thanh toán</h1>
+    <div class="ck-bc">
+        <a href="/Shop">Trang chủ</a>
+        <span class="sep">/</span>
+        <a href="/Cart">Giỏ hàng</a>
+        <span class="sep">/</span>
+        <span style="color:var(--text);font-weight:600">Thanh toán</span>
+    </div>
+</div>
+
+<!-- STEPS -->
+<div class="ck-steps">
+    <div class="ck-step done">
+        <div class="ck-step-circle"><i class="fas fa-check"></i></div>
+        <div class="ck-step-label">Giỏ hàng</div>
+    </div>
+    <div class="ck-step-line done"></div>
+    <div class="ck-step active">
+        <div class="ck-step-circle">2</div>
+        <div class="ck-step-label">Thanh toán</div>
+    </div>
+    <div class="ck-step-line"></div>
+    <div class="ck-step">
+        <div class="ck-step-circle">3</div>
+        <div class="ck-step-label">Hoàn thành</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- LEFT: FORM -->
+    <div class="col-lg-7">
+        <form method="post" action="/Checkout/PlaceOrder" id="checkoutForm">
+            @Html.AntiForgeryToken()
+
+            <!-- SHIPPING INFO -->
+            <div class="ck-card">
+                <div class="ck-card-head">
+                    <div class="step-num">1</div>
+                    <div class="head-title"><i class="fas fa-map-marker-alt me-2" style="color:var(--green)"></i>Thông tin giao hàng</div>
+                </div>
+                <div class="ck-card-body">
+                    <div class="ck-row-2">
+                        <div class="ck-form-group">
+                            <label>Họ và tên <span class="req">*</span></label>
+                            <input type="text" name="FullName" class="ck-input" value="@Model.FullName" placeholder="Nguyễn Văn A" required />
+                        </div>
+                        <div class="ck-form-group">
+                            <label>Số điện thoại <span class="req">*</span></label>
+                            <input type="tel" name="Phone" class="ck-input" value="@Model.Phone" placeholder="0901 234 567" required />
+                        </div>
+                    </div>
+                    <div class="ck-form-group">
+                        <label>Địa chỉ giao hàng <span class="req">*</span></label>
+                        <input type="text" name="Address" class="ck-input" value="@Model.Address" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố" required />
+                    </div>
+                    <div class="ck-form-group" style="margin-bottom:0">
+                        <label>Ghi chú đơn hàng <span style="font-weight:400;color:var(--text2)">(tùy chọn)</span></label>
+                        <textarea name="Note" class="ck-input" rows="2" placeholder="Giao giờ hành chính, gọi trước khi giao, để trước cửa..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAYMENT METHOD -->
+            <div class="ck-card">
+                <div class="ck-card-head">
+                    <div class="step-num">2</div>
+                    <div class="head-title"><i class="fas fa-wallet me-2" style="color:var(--green)"></i>Phương thức thanh toán</div>
+                </div>
+                <div class="ck-card-body">
+                    <div class="pay-option selected" onclick="selectPay(this,'COD')">
+                        <input type="radio" name="PaymentMethod" value="COD" checked id="pay-cod" />
+                        <div class="pay-radio"></div>
+                        <div class="pay-icon-wrap" style="background:#e8f5ee"><i class="fas fa-money-bill-wave" style="color:var(--green)"></i></div>
+                        <div class="pay-info">
+                            <div class="pay-name">Thanh toán khi nhận hàng (COD)</div>
+                            <div class="pay-desc">Trả tiền mặt khi shipper giao hàng đến tay bạn</div>
+                        </div>
+                        <span class="pay-badge-tag" style="background:#e8f5ee;color:var(--green)">Phổ biến</span>
+                    </div>
+                    <div class="pay-option" onclick="selectPay(this,'VNPay')">
+                        <input type="radio" name="PaymentMethod" value="VNPay" id="pay-vnpay" />
+                        <div class="pay-radio"></div>
+                        <div class="pay-icon-wrap" style="background:#e8f0fe"><i class="fas fa-credit-card" style="color:#1a73e8"></i></div>
+                        <div class="pay-info">
+                            <div class="pay-name">VNPay / Thẻ ATM / Visa / Mastercard</div>
+                            <div class="pay-desc">Thanh toán qua cổng VNPay bảo mật, an toàn</div>
+                        </div>
+                        <span class="pay-badge-tag" style="background:#e8f0fe;color:#1a73e8">Nhanh</span>
+                    </div>
+                    <div class="pay-option" onclick="selectPay(this,'BankTransfer')" style="margin-bottom:0">
+                        <input type="radio" name="PaymentMethod" value="BankTransfer" id="pay-bank" />
+                        <div class="pay-radio"></div>
+                        <div class="pay-icon-wrap" style="background:#fff3e0"><i class="fas fa-university" style="color:#f57c00"></i></div>
+                        <div class="pay-info">
+                            <div class="pay-name">Chuyển khoản ngân hàng</div>
+                            <div class="pay-desc">Vietcombank • Techcombank • MB Bank • BIDV</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUBMIT BUTTON (mobile) -->
+            <button type="submit" class="btn-place-order d-lg-none">
+                <i class="fas fa-check-circle me-2"></i>Đặt hàng ngay
+            </button>
+        </form>
+    </div>
+
+    <!-- RIGHT: ORDER SUMMARY -->
+    <div class="col-lg-5">
+        <div class="os-card">
+            <div class="os-head">
+                <h5><i class="fas fa-receipt me-2" style="color:var(--green)"></i>Đơn hàng của bạn</h5>
+            </div>
+            <div class="os-items">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="os-item">
+                        <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://placehold.co/52x52/e8f5ee/1a5c38?text=ZZZ" : item.ImageUrl)"
+                             onerror="this.src='https://placehold.co/52x52/e8f5ee/1a5c38?text=ZZZ'" alt="@item.ProductName" />
+                        <div style="flex:1;min-width:0">
+                            <div class="oi-name">@item.ProductName</div>
+                            <div class="oi-qty">x@item.Quantity</div>
+                        </div>
+                        <div class="oi-price">@item.Subtotal.ToString("N0")₫</div>
+                    </div>
+                }
+            </div>
+            <div class="os-totals">
+                <div class="os-row">
+                    <span class="lbl">Tạm tính</span>
+                    <span class="val">@Model.Total.ToString("N0")₫</span>
+                </div>
+                <div class="os-row">
+                    <span class="lbl">Phí vận chuyển</span>
+                    @if (Model.Total >= 300000)
+                    {
+                        <span class="val free"><i class="fas fa-check-circle me-1"></i>Miễn phí</span>
+                    }
+                    else
+                    {
+                        <span class="val">0₫</span>
+                    }
+                </div>
+                <div class="os-row">
+                    <span class="lbl">Thuế (VAT)</span>
+                    <span class="val">0₫</span>
+                </div>
+                <hr class="os-divider" />
+                <div class="os-total-final">
+                    <span class="lbl">Tổng cộng</span>
+                    <span class="val">@Model.Total.ToString("N0")₫</span>
+                </div>
+                <button type="submit" form="checkoutForm" class="btn-place-order">
+                    <i class="fas fa-check-circle me-2"></i>Đặt hàng ngay
+                </button>
+                <a href="/Cart" class="os-back-link">
+                    <i class="fas fa-arrow-left me-1"></i>Quay lại giỏ hàng
+                </a>
+                <div class="os-secure">
+                    <i class="fas fa-lock"></i>
+                    <span>Thanh toán được bảo mật bởi SSL 256-bit</span>
+                </div>
+
+                <!-- PAYMENT ICONS -->
+                <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);text-align:center">
+                    <div style="font-size:11px;color:var(--text2);margin-bottom:8px">Chấp nhận thanh toán</div>
+                    <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap">
+                        <span class="pay-badge">COD</span>
+                        <span class="pay-badge">VNPay</span>
+                        <span class="pay-badge">Visa</span>
+                        <span class="pay-badge">Mastercard</span>
+                        <span class="pay-badge">Chuyển khoản</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function selectPay(el, val) {
+    document.querySelectorAll('.pay-option').forEach(function(o){ o.classList.remove('selected'); });
+    el.classList.add('selected');
+    el.querySelector('input[type=radio]').checked = true;
+}
+</script>
+}

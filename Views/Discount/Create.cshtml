@@ -1,0 +1,47 @@
+@model SupermarketManagement.Models.Discount
+@{
+    ViewData["Title"] = "Thêm khuyến mãi";
+    ViewData["ActiveMenu"] = "Discount";
+}
+
+<div class="row"><div class="col-lg-6">
+<div class="card">
+    <div class="card-header"><span class="card-title">Tạo chương trình khuyến mãi</span></div>
+    <form asp-action="Create" method="post">
+        <div class="card-body">
+            <div asp-validation-summary="All" class="alert alert-danger"></div>
+            <div class="form-group">
+                <label asp-for="DiscountName">Tên chương trình <span style="color:#ef4444">*</span></label>
+                <input asp-for="DiscountName" class="form-control" placeholder="VD: Khuyến mãi mùa hè 2026..." required />
+                <span asp-validation-for="DiscountName" class="text-danger" style="font-size:12px"></span>
+            </div>
+            <div class="form-group" style="max-width:200px">
+                <label asp-for="DiscountPercent">Mức giảm (%) <span style="color:#ef4444">*</span></label>
+                <div class="input-group">
+                    <input type="number" step="0.5" min="0" max="100" asp-for="DiscountPercent" class="form-control" required />
+                    <div class="input-group-append"><span class="input-group-text">%</span></div>
+                </div>
+                <span asp-validation-for="DiscountPercent" class="text-danger" style="font-size:12px"></span>
+            </div>
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label asp-for="StartDate">Từ ngày <span style="color:#ef4444">*</span></label>
+                    <input type="date" asp-for="StartDate" class="form-control" required />
+                    <span asp-validation-for="StartDate" class="text-danger" style="font-size:12px"></span>
+                </div>
+                <div class="form-group col-md-6">
+                    <label asp-for="EndDate">Đến ngày <span style="color:#ef4444">*</span></label>
+                    <input type="date" asp-for="EndDate" class="form-control" required />
+                    <span asp-validation-for="EndDate" class="text-danger" style="font-size:12px"></span>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer" style="background:#fff;border-top:1px solid var(--border);display:flex;gap:8px">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Tạo mới</button>
+            <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+        </div>
+    </form>
+</div>
+</div></div>
+
+@section Scripts { @{await Html.RenderPartialAsync("_ValidationScriptsPartial");} }

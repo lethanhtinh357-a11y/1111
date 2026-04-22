@@ -1,0 +1,37 @@
+@model SupermarketManagement.Models.Category
+
+@{
+    ViewData["Title"] = "Sửa danh mục";
+    ViewData["ActiveMenu"] = "Category";
+}
+
+<div class="row"><div class="col-lg-6">
+<div class="card">
+    <div class="card-header"><span class="card-title">Sửa danh mục</span></div>
+    <form asp-action="Edit" method="post">
+        <input type="hidden" asp-for="CategoryId" />
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="CategoryName"></label>
+                <input asp-for="CategoryName" class="form-control" />
+                <span asp-validation-for="CategoryName" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Description"></label>
+                <textarea asp-for="Description" class="form-control"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="card-footer" style="background:#fff;border-top:1px solid var(--border);display:flex;gap:8px">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Lưu thay đổi</button>
+            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+        </div>
+    </form>
+</div>
+</div></div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+

@@ -1,0 +1,122 @@
+﻿@model SupermarketManagement.Models.Order
+@{
+    ViewData["Title"] = "Đơn hàng #" + Model.OrderId;
+    ViewData["ActiveMenu"] = "Order";
+    var stStyle = Model.Status == "Completed" ? "background:#d1fae5;color:#065f46" : Model.Status == "Cancelled" ? "background:#fee2e2;color:#991b1b" : Model.Status == "Pending" ? "background:#fef3c7;color:#92400e" : "background:#f1f5f9;color:#475569";
+    var stLabel = Model.Status == "Completed" ? "Hoàn thành" : Model.Status == "Cancelled" ? "Đã hủy" : Model.Status == "Pending" ? "Chờ xử lý" : (Model.Status ?? "Mới");
+}
+
+@section Styles {
+<style>
+    .info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+    .info-box2{background:var(--bg);border-radius:10px;padding:16px}
+    .info-box2 h6{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px}
+    .info-box2 p{font-size:13px;color:var(--text);margin-bottom:4px;line-height:1.5}
+</style>
+}
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <span class="badge" style="@stStyle;border-radius:6px;font-size:12px;padding:4px 10px;font-weight:600">@stLabel</span>
+    <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="window.print()"><i class="fas fa-print mr-1"></i>In</button>
+        <a asp-action="Index" class="btn btn-sm" style="border:1px solid var(--border)"><i class="fas fa-arrow-left mr-1"></i>Quay lại</a>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+<div class="info-grid">
+    <div class="info-box2">
+        <h6>Khách hàng</h6>
+        <p><strong>@(Model.Customer?.CustomerName ?? "Khách lẻ")</strong></p>
+        <p>SĐT: @(Model.Customer?.Phone ?? "N/A")</p>
+        <p>Email: @(Model.Customer?.Email ?? "N/A")</p>
+    </div>
+    <div class="info-box2">
+        <h6>Thông tin đơn</h6>
+        <p>Mã ĐH: <strong style="color:var(--accent)">#@Model.OrderId</strong></p>
+        <p>Ngày: @Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</p>
+        <p>Thu ngân: @(Model.User?.FullName ?? Model.User?.Username ?? "-")</p>
+    </div>
+    <div class="info-box2">
+        <h6>Thanh toán</h6>
+        <p>Phương thức: <strong>@Model.PaymentMethod</strong></p>
+        <p>Tổng: <strong style="color:#059669;font-size:16px">@Model.TotalAmount.ToString("N0") ₫</strong></p>
+        @if (Model.Payments != null && Model.Payments.Any())
+        {
+            var paid = Model.Payments.Sum(p => p.Amount);
+            <p>Khách trả: @paid.ToString("N0") ₫</p>
+            <p>Thối lại: @((paid - Model.TotalAmount).ToString("N0")) ₫</p>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><span class="card-title">Chi tiết sản phẩm</span></div>
+    <div class="card-body" style="padding:0!important">
+        <table class="table" style="margin:0">
+            <thead>
+                <tr>
+                    <th>#</th><th>Sản phẩm</th>
+                    <th style="text-align:right">Đơn giá</th>
+                    <th style="text-align:center">SL</th>
+                    <th style="text-align:right">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int idx = 1; }
+                @foreach (var d in Model.OrderDetails)
+                {
+                    <tr>
+                        <td style="color:var(--muted)">@(idx++)</td>
+                        <td style="font-weight:500">@(d.Product?.ProductName ?? $"SP #{d.ProductId}")</td>
+                        <td style="text-align:right;color:var(--muted)">@d.Price.ToString("N0") ₫</td>
+                        <td style="text-align:center"><span class="badge badge-secondary">@d.Quantity</span></td>
+                        <td style="text-align:right;font-weight:700">@d.Total.ToString("N0") ₫</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr style="background:var(--bg)">
+                    <td colspan="4" style="text-align:right;font-weight:700">Tổng cộng:</td>
+                    <td style="text-align:right;font-weight:800;font-size:16px;color:#059669">@Model.TotalAmount.ToString("N0") ₫</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@if (User.IsInRole("Admin") && Model.Status != "Cancelled")
+{
+    <div class="card mt-3">
+        <div class="card-body" style="display:flex;gap:10px;align-items:center">
+            <span style="font-size:13px;color:var(--muted);flex:1">Cập nhật trạng thái:</span>
+            @if (Model.Status == "Pending")
+            {
+                <button class="btn btn-success btn-sm" onclick="updateStatus(@Model.OrderId,'Completed')"><i class="fas fa-check mr-1"></i>Hoàn thành</button>
+            }
+            else if (Model.Status == "Completed")
+            {
+                <button class="btn btn-warning btn-sm" onclick="updateStatus(@Model.OrderId,'Pending')"><i class="fas fa-undo mr-1"></i>Chờ xử lý</button>
+            }
+            <button class="btn btn-danger btn-sm" onclick="cancelOrder(@Model.OrderId)"><i class="fas fa-times mr-1"></i>Hủy đơn</button>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    $.ajaxSetup({ headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() } });
+    function updateStatus(id, s) {
+        Swal.fire({ title:'Xác nhận?', icon:'question', showCancelButton:true,
+            confirmButtonColor:'#6366f1', cancelButtonColor:'#64748b', confirmButtonText:'Đồng ý', cancelButtonText:'Hủy'
+        }).then(r => { if(r.isConfirmed) $.post('/Order/UpdateStatus',{id,status:s},res => { if(res.success){toastr.success('Cập nhật thành công!');setTimeout(()=>location.reload(),800)}else toastr.error(res.message||'Lỗi!') }) });
+    }
+    function cancelOrder(id) {
+        Swal.fire({ title:'Hủy đơn hàng?', text:'Sẽ hoàn lại tồn kho. Không thể hoàn tác!', icon:'warning',
+            showCancelButton:true, confirmButtonColor:'#ef4444', cancelButtonColor:'#64748b',
+            confirmButtonText:'Hủy đơn', cancelButtonText:'Không'
+        }).then(r => { if(r.isConfirmed) $.post('/Order/Cancel',{id},res => { if(res.success){toastr.success('Đã hủy!');setTimeout(()=>location.reload(),800)}else toastr.error(res.message||'Lỗi!') }) });
+    }
+</script>
+}

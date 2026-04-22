@@ -1,0 +1,117 @@
+@model SupermarketManagement.Models.ViewModels.InventoryReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo tồn kho";
+    ViewData["PageSub"] = "Thống kê nhập xuất và cảnh báo tồn kho";
+    ViewData["ActiveMenu"] = "Report_Inventory";
+}
+
+@section Styles {
+<style>
+    .rpt-stat{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px}
+    .rpt-stat-ico{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+    .rpt-stat-val{font-size:22px;font-weight:800;color:var(--text);line-height:1;margin-bottom:3px}
+    .rpt-stat-lbl{font-size:12px;color:var(--muted);font-weight:500}
+</style>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="rpt-stat">
+            <div class="rpt-stat-ico" style="background:#d1fae5;color:#059669"><i class="fas fa-truck-loading"></i></div>
+            <div>
+                <div class="rpt-stat-val">@Model.TotalImportThisMonth.ToString("N0")</div>
+                <div class="rpt-stat-lbl">Nhập kho tháng này</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="rpt-stat">
+            <div class="rpt-stat-ico" style="background:#eef2ff;color:#6366f1"><i class="fas fa-boxes"></i></div>
+            <div>
+                <div class="rpt-stat-val">@Model.TotalExportThisMonth.ToString("N0")</div>
+                <div class="rpt-stat-lbl">Xuất kho tháng này</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="rpt-stat">
+            <div class="rpt-stat-ico" style="background:#fee2e2;color:#ef4444"><i class="fas fa-exclamation-triangle"></i></div>
+            <div>
+                <div class="rpt-stat-val" style="color:#ef4444">@Model.LowStockProducts.Count()</div>
+                <div class="rpt-stat-lbl">Sản phẩm sắp hết hàng</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title" style="color:#ef4444"><i class="fas fa-exclamation-circle mr-2"></i>Cảnh báo sắp hết hàng (&lt; 10)</span>
+            </div>
+            <div class="card-body" style="padding:0!important;max-height:400px;overflow-y:auto">
+                <table class="table table-sm" style="margin:0">
+                    <thead style="position:sticky;top:0;background:#f8fafc">
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th style="text-align:center">Tồn kho</th>
+                            <th style="text-align:right">Giá nhập</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.LowStockProducts)
+                        {
+                            var qStyle = p.StockQuantity <= 3 ? "background:#fee2e2;color:#991b1b" : "background:#fef3c7;color:#92400e";
+                            <tr>
+                                <td style="font-size:13px;font-weight:500">@p.ProductName</td>
+                                <td style="text-align:center"><span class="badge" style="@qStyle;border-radius:5px;font-size:11px;padding:3px 8px;font-weight:700">@p.StockQuantity</span></td>
+                                <td style="text-align:right;font-size:12px;color:var(--muted)">@p.CostPrice.ToString("N0") ₫</td>
+                            </tr>
+                        }
+                        @if (!Model.LowStockProducts.Any())
+                        {
+                            <tr><td colspan="3" class="text-center py-4" style="color:#059669"><i class="fas fa-check-circle mr-1"></i>Tất cả sản phẩm đủ hàng</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title"><i class="fas fa-trophy mr-2" style="color:#d97706"></i>Top 20 tồn kho giá trị cao</span>
+            </div>
+            <div class="card-body" style="padding:0!important;max-height:400px;overflow-y:auto">
+                <table class="table table-sm" style="margin:0">
+                    <thead style="position:sticky;top:0;background:#f8fafc">
+                        <tr>
+                            <th style="width:36px">#</th>
+                            <th>Sản phẩm</th>
+                            <th style="text-align:center">Tồn</th>
+                            <th style="text-align:right">Giá trị lưu kho</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ int idx = 1; }
+                        @foreach (var p in Model.HighValueStocks)
+                        {
+                            var rankStyle = idx == 1 ? "background:#fef3c7;color:#d97706" : idx == 2 ? "background:#f1f5f9;color:#64748b" : idx == 3 ? "background:#fef3c7;color:#b45309" : "background:var(--bg);color:var(--muted)";
+                            <tr>
+                                <td><span class="badge" style="@rankStyle;border-radius:5px;font-size:11px;padding:2px 6px">@(idx++)</span></td>
+                                <td style="font-size:13px;font-weight:500">@p.ProductName</td>
+                                <td style="text-align:center;font-size:12px">@p.StockQuantity</td>
+                                <td style="text-align:right;font-weight:700;color:var(--accent);font-size:13px">@p.TotalValue.ToString("N0") ₫</td>
+                            </tr>
+                        }
+                        @if (!Model.HighValueStocks.Any())
+                        {
+                            <tr><td colspan="4" class="text-center py-4" style="color:var(--muted)">Chưa có dữ liệu</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

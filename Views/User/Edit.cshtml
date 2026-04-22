@@ -1,0 +1,85 @@
+@model SupermarketManagement.Models.User
+@{
+    ViewData["Title"] = "Sửa tài khoản";
+    ViewData["ActiveMenu"] = "User";
+    var currentUserIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    bool isSelf = currentUserIdStr == Model.UserId.ToString();
+}
+
+<div class="row"><div class="col-lg-5">
+<div class="card">
+    <div class="card-header"><span class="card-title">Cập nhật: @Model.Username</span></div>
+    <form asp-action="Edit" method="post">
+        <input type="hidden" asp-for="UserId" />
+        <input type="hidden" asp-for="CreatedAt" />
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="form-group">
+                <label asp-for="Username">Tên đăng nhập</label>
+                <input asp-for="Username" class="form-control" required />
+                <span asp-validation-for="Username" class="text-danger" style="font-size:12px"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="FullName">Họ tên</label>
+                <input asp-for="FullName" class="form-control" />
+            </div>
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label asp-for="Email">Email</label>
+                    <input type="email" asp-for="Email" class="form-control" />
+                </div>
+                <div class="form-group col-md-6">
+                    <label asp-for="Phone">Điện thoại</label>
+                    <input asp-for="Phone" class="form-control" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label asp-for="Role">Vai trò</label>
+                @if (isSelf)
+                {
+                    <select asp-for="Role" class="form-control" required disabled>
+                        <option value="Cashier">Thu ngân</option>
+                        <option value="Warehouse">Kho</option>
+                        <option value="Admin">Quản trị viên</option>
+                    </select>
+                    <input type="hidden" asp-for="Role" />
+                    <small style="color:var(--muted);font-size:12px">Không thể thay đổi quyền của chính mình.</small>
+                }
+                else
+                {
+                    <select asp-for="Role" class="form-control" required>
+                        <option value="Cashier">Thu ngân</option>
+                        <option value="Warehouse">Kho</option>
+                        <option value="Admin">Quản trị viên</option>
+                    </select>
+                }
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:4px">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+                    <input type="checkbox" id="ChangePassword" name="ChangePassword" style="accent-color:var(--accent)" />
+                    Đổi mật khẩu
+                </label>
+            </div>
+            <div class="form-group d-none mt-2" id="pwdGroup">
+                <label style="font-size:13px">Mật khẩu mới</label>
+                <input type="password" name="NewPassword" id="NewPassword" class="form-control" minlength="6" />
+                <small style="color:var(--muted);font-size:12px">Ít nhất 6 ký tự</small>
+            </div>
+        </div>
+        <div class="card-footer" style="background:#fff;border-top:1px solid var(--border);display:flex;gap:8px">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Cập nhật</button>
+            <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+        </div>
+    </form>
+</div>
+</div></div>
+
+@section Scripts {
+@{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+<script>
+    $('#ChangePassword').change(function() {
+        if(this.checked){ $('#pwdGroup').removeClass('d-none'); $('#NewPassword').attr('required','required'); }
+        else { $('#pwdGroup').addClass('d-none'); $('#NewPassword').removeAttr('required').val(''); }
+    });
+</script>
+}

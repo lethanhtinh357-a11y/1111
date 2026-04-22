@@ -1,0 +1,141 @@
+@using X.PagedList.Mvc.Core
+@using X.PagedList
+@model IPagedList<SupermarketManagement.Models.Product>
+@{
+    ViewData["Title"] = "Sản phẩm";
+    ViewData["PageSub"] = "Quản lý danh sách sản phẩm";
+    ViewData["ActiveMenu"] = "Product";
+    var categories = ViewBag.Categories as List<SupermarketManagement.Models.Category> ?? new();
+    var search = ViewBag.Search as string;
+    int? categoryId = ViewBag.CategoryId as int?;
+}
+
+@section Styles {
+<style>
+    .prod-img{width:46px;height:46px;object-fit:cover;border-radius:10px;border:1px solid var(--border)}
+    .prod-img-ph{width:46px;height:46px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px;border:1px solid var(--border)}
+    .tbl-actions{display:flex;gap:5px;align-items:center}
+    .prod-name-cell{font-weight:600;color:var(--text);font-size:13px}
+    .prod-name-cell small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:1px}
+</style>
+}
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div style="font-size:13px;color:var(--muted)">
+        <span id="prodCount" style="font-weight:600;color:var(--text)">@Model.TotalItemCount</span> sản phẩm
+    </div>
+    @if (User.IsInRole("Admin") || User.IsInRole("Warehouse"))
+    {
+        <a asp-action="Create" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i>Thêm sản phẩm</a>
+    }
+</div>
+
+@Html.AntiForgeryToken()
+<form method="get" class="filter-bar">
+    <div class="input-group" style="width:280px">
+        <input name="search" value="@search" class="form-control" placeholder="Tìm tên sản phẩm..." />
+        <div class="input-group-append"><button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button></div>
+    </div>
+    <select class="form-control" name="categoryId" style="width:200px">
+        <option value="">-- Tất cả danh mục --</option>
+        @foreach (var c in categories)
+        {
+            @if (categoryId == c.CategoryId)
+            { <option value="@c.CategoryId" selected>@c.CategoryName</option> }
+            else
+            { <option value="@c.CategoryId">@c.CategoryName</option> }
+        }
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm"><i class="fas fa-filter mr-1"></i>Lọc</button>
+    @if (!string.IsNullOrEmpty(search) || categoryId.HasValue)
+    {
+        <a asp-action="Index" class="btn btn-sm" style="border:1px solid var(--border)"><i class="fas fa-times mr-1"></i>Xóa lọc</a>
+    }
+</form>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title"><i class="fas fa-box-open mr-2" style="color:var(--accent)"></i>Danh sách sản phẩm</span>
+        <span style="font-size:12px;color:var(--muted)">Trang @Model.PageNumber / @Model.PageCount</span>
+    </div>
+    <div class="card-body" style="padding:0!important">
+        <div class="table-responsive">
+            <table class="table" style="margin:0">
+                <thead>
+                    <tr>
+                        <th style="width:60px">Ảnh</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th>Nhà cung cấp</th>
+                        <th style="text-align:right">Giá bán</th>
+                        <th style="text-align:right">Giá nhập</th>
+                        <th style="text-align:center">Tồn kho</th>
+                        <th style="width:120px;text-align:center">Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        var sq = p.StockQuantity;
+                        var sqStyle = sq >= 10 ? "background:#d1fae5;color:#065f46" : sq >= 5 ? "background:#fef3c7;color:#92400e" : "background:#fee2e2;color:#991b1b";
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(p.ImageUrl))
+                                { <img src="@p.ImageUrl" class="prod-img" alt="@p.ProductName" /> }
+                                else
+                                { <div class="prod-img-ph"><i class="fas fa-image"></i></div> }
+                            </td>
+                            <td>
+                                <div class="prod-name-cell">@p.ProductName
+                                    <small>@p.Barcode</small>
+                                </div>
+                            </td>
+                            <td><span class="badge badge-secondary">@p.Category?.CategoryName</span></td>
+                            <td style="font-size:12px;color:var(--muted)">@p.Supplier?.SupplierName</td>
+                            <td style="text-align:right;font-weight:700;color:var(--text)">@p.Price.ToString("N0") ₫</td>
+                            <td style="text-align:right;color:var(--muted);font-size:12px">@p.CostPrice.ToString("N0") ₫</td>
+                            <td style="text-align:center"><span class="badge" style="@sqStyle;border-radius:6px;font-size:11px;padding:3px 10px">@sq</span></td>
+                            <td>
+                                <div class="tbl-actions" style="justify-content:center">
+                                    <a asp-action="Detail" asp-route-id="@p.ProductId" class="btn btn-sm btn-info" title="Chi tiết"><i class="fas fa-eye"></i></a>
+                                    @if (User.IsInRole("Admin") || User.IsInRole("Warehouse"))
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@p.ProductId" class="btn btn-sm btn-warning" title="Sửa"><i class="fas fa-edit"></i></a>
+                                    }
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <button class="btn btn-sm btn-danger" onclick="deleteProduct(@p.ProductId)" title="Xóa"><i class="fas fa-trash"></i></button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="8"><div class="empty-state"><i class="fas fa-inbox"></i><p>Không có sản phẩm nào</p></div></td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer" style="background:#fff;border-top:1px solid var(--border);padding:12px 18px;display:flex;justify-content:space-between;align-items:center;border-radius:0 0 12px 12px">
+            <span style="font-size:12px;color:var(--muted)">Hiển thị @Model.FirstItemOnPage–@Model.LastItemOnPage / @Model.TotalItemCount sản phẩm</span>
+            @Html.PagedListPager(Model, page => Url.Action("Index", new { page, search, categoryId }),
+                new PagedListRenderOptions { UlElementClasses = new[]{"pagination","pagination-sm","m-0"}, LiElementClasses = new[]{"page-item"}, PageClasses = new[]{"page-link"} })
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    $.ajaxSetup({ headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() } });
+    function deleteProduct(id) {
+        Swal.fire({ title:'Xóa sản phẩm?', text:'Hành động này không thể hoàn tác!', icon:'warning',
+            showCancelButton:true, confirmButtonColor:'#ef4444', cancelButtonColor:'#64748b',
+            confirmButtonText:'Xóa', cancelButtonText:'Hủy'
+        }).then(r => { if(r.isConfirmed) $.post('/Product/Delete',{id},res => { if(res.success){toastr.success('Đã xóa!');setTimeout(()=>location.reload(),800)}else toastr.error(res.message||'Không thể xóa') }) });
+    }
+</script>
+}

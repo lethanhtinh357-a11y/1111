@@ -1,0 +1,51 @@
+@model (SupermarketManagement.Models.Product Product, decimal? SalePrice, decimal? DiscountPercent)
+@{
+    var p = Model.Product;
+    var salePrice = Model.SalePrice;
+    var discPct = Model.DiscountPercent;
+}
+<div class="card product-card h-100 position-relative">
+    @if (discPct.HasValue)
+    {
+        <span class="badge badge-sale position-absolute" style="top:8px;left:8px;z-index:1">-@discPct.Value.ToString("0")%</span>
+    }
+    <a href="/Shop/Detail/@p.ProductId">
+        @if (!string.IsNullOrEmpty(p.ImageUrl))
+        {
+            <img src="@p.ImageUrl" class="card-img-top" alt="@p.ProductName" />
+        }
+        else
+        {
+            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height:180px">
+                <i class="fas fa-box fa-3x text-muted"></i>
+            </div>
+        }
+    </a>
+    <div class="card-body d-flex flex-column p-2">
+        <a href="/Shop/Detail/@p.ProductId" class="text-dark text-decoration-none">
+            <h6 class="card-title mb-1" style="font-size:.88rem;line-height:1.3">@p.ProductName</h6>
+        </a>
+        <p class="text-muted small mb-1">@p.Category?.CategoryName</p>
+        <div class="mb-2">
+            @if (salePrice.HasValue)
+            {
+                <span class="price-sale">@salePrice.Value.ToString("N0") đ</span><br />
+                <span class="price-original">@p.Price.ToString("N0") đ</span>
+            }
+            else
+            {
+                <span class="price-sale">@p.Price.ToString("N0") đ</span>
+            }
+        </div>
+        <div class="mt-auto">
+            <form method="post" action="/Cart/Add" class="form-add-cart">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@p.ProductId" />
+                <input type="hidden" name="quantity" value="1" />
+                <button type="submit" class="btn btn-cart-add btn-sm btn-block">
+                    <i class="fas fa-cart-plus mr-1"></i>Thêm vào giỏ
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

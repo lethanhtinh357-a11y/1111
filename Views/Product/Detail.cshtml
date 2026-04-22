@@ -1,0 +1,86 @@
+@model SupermarketManagement.Models.Product
+@{
+    ViewData["Title"] = "Sản phẩm: " + Model.ProductName;
+    ViewData["ActiveMenu"] = "Product";
+    var logs = ViewBag.InventoryLogs as List<SupermarketManagement.Models.InventoryLog> ?? new();
+    var sq = Model.StockQuantity;
+    var sqStyle = sq >= 10 ? "background:#d1fae5;color:#065f46" : sq >= 5 ? "background:#fef3c7;color:#92400e" : "background:#fee2e2;color:#991b1b";
+}
+
+<div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+    @if (User.IsInRole("Admin") || User.IsInRole("Warehouse"))
+    {
+        <a asp-action="Edit" asp-route-id="@Model.ProductId" class="btn btn-warning btn-sm mr-2"><i class="fas fa-edit mr-1"></i>Sửa</a>
+    }
+    <a asp-action="Index" class="btn btn-sm" style="border:1px solid var(--border)"><i class="fas fa-arrow-left mr-1"></i>Quay lại</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body" style="text-align:center">
+                @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:14px" alt="@Model.ProductName" />
+                }
+                else
+                {
+                    <div style="width:100%;height:160px;background:var(--bg);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;color:var(--muted)">
+                        <i class="fas fa-image fa-3x" style="opacity:.3"></i>
+                    </div>
+                }
+                <div style="font-size:16px;font-weight:700;margin-bottom:4px">@Model.ProductName</div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:12px">@Model.Barcode</div>
+                <span class="badge" style="@sqStyle;border-radius:6px;font-size:12px;padding:4px 10px;font-weight:700">Tồn: @sq</span>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--border);padding-top:14px!important">
+                <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+                    <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Danh mục</span><span style="font-weight:500">@Model.Category?.CategoryName</span></div>
+                    <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Nhà cung cấp</span><span style="font-weight:500">@Model.Supplier?.SupplierName</span></div>
+                    <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Giá bán</span><span style="font-weight:700;color:var(--accent)">@Model.Price.ToString("N0") ₫</span></div>
+                    <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Giá nhập</span><span style="font-weight:500">@Model.CostPrice.ToString("N0") ₫</span></div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)">@Model.Description</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><span class="card-title">Nhật ký tồn kho gần đây</span></div>
+            <div class="card-body" style="padding:0!important">
+                <table class="table" style="margin:0">
+                    <thead>
+                        <tr>
+                            <th style="text-align:center">Số lượng</th>
+                            <th>Loại</th>
+                            <th>Ghi chú</th>
+                            <th>Thời gian</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in logs)
+                        {
+                            var ltStyle = log.LogType == "Import" ? "background:#d1fae5;color:#065f46" : log.LogType == "Export" ? "background:#fef3c7;color:#92400e" : "background:#eef2ff;color:#4338ca";
+                            var ltLabel = log.LogType == "Import" ? "Nhập kho" : log.LogType == "Export" ? "Xuất kho" : "Điều chỉnh";
+                            <tr>
+                                <td style="text-align:center;font-weight:700;color:@(log.ChangeQuantity>0?"#059669":"#ef4444")">
+                                    @(log.ChangeQuantity > 0 ? "+" : "")@log.ChangeQuantity
+                                </td>
+                                <td><span class="badge" style="@ltStyle;border-radius:5px;font-size:11px;padding:3px 8px">@ltLabel</span></td>
+                                <td style="font-size:12px;color:var(--muted)">@(string.IsNullOrEmpty(log.Note) ? "—" : log.Note)</td>
+                                <td style="font-size:12px;color:var(--muted)">@log.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            </tr>
+                        }
+                        @if (!logs.Any())
+                        {
+                            <tr><td colspan="4" class="text-center py-4" style="color:var(--muted)">Chưa có nhật ký</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

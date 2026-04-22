@@ -1,0 +1,310 @@
+@model SupermarketManagement.Models.ViewModels.CartViewModel
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    Layout = "~/Views/Shared/_ShopLayout.cshtml";
+    var freeshipThreshold = 300000m;
+    var remaining = freeshipThreshold - Model.Total;
+}
+
+@section Styles {
+<style>
+    .cart-page-title{font-size:26px;font-weight:800;color:var(--text);text-align:center;margin-bottom:4px}
+    .cart-bc{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--text2);margin-bottom:28px}
+    .cart-bc a{color:var(--text2)}.cart-bc a:hover{color:var(--green)}
+    .cart-bc .sep{color:#ccc}
+
+    /* TABLE */
+    .cart-table{width:100%;border-collapse:collapse}
+    .cart-table thead tr{background:var(--lime);border-radius:8px}
+    .cart-table thead th{padding:12px 16px;font-size:13px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.4px}
+    .cart-table thead th:first-child{border-radius:8px 0 0 8px}
+    .cart-table thead th:last-child{border-radius:0 8px 8px 0}
+    .cart-table tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+    .cart-table tbody tr:hover{background:#fafff8}
+    .cart-table tbody td{padding:14px 16px;vertical-align:middle}
+    .cart-table .td-product{display:flex;align-items:center;gap:12px}
+    .cart-table .td-product img{width:70px;height:70px;object-fit:contain;border-radius:10px;background:#fafafa;border:1px solid var(--border);flex-shrink:0}
+    .cart-table .td-product .pname{font-size:14px;font-weight:600;color:var(--text);display:block;margin-bottom:2px}
+    .cart-table .td-product .pname:hover{color:var(--green)}
+    .cart-table .td-product .punit{font-size:12px;color:var(--text2)}
+    .cart-table .td-price{font-size:14px;font-weight:600;color:var(--text)}
+    .cart-table .td-subtotal{font-size:15px;font-weight:800;color:var(--green)}
+    .cart-table .td-remove{background:none;border:none;color:#ccc;font-size:16px;cursor:pointer;padding:4px 8px;transition:color .15s;border-radius:50%}
+    .cart-table .td-remove:hover{color:var(--red);background:#fee2e2}
+
+    /* QTY CTRL */
+    .qty-wrap{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:24px;overflow:hidden;width:110px}
+    .qty-wrap button{background:#f8f8f8;border:none;color:var(--text);font-size:16px;font-weight:700;padding:5px 12px;cursor:pointer;transition:background .15s;line-height:1}
+    .qty-wrap button:hover{background:var(--green);color:#fff}
+    .qty-wrap span{flex:1;text-align:center;font-weight:700;font-size:14px;color:var(--text)}
+
+    /* COUPON */
+    .coupon-wrap{display:flex;gap:10px;align-items:center;margin-top:16px}
+    .coupon-wrap input{flex:1;border:1.5px solid var(--border);border-radius:8px;padding:10px 14px;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s}
+    .coupon-wrap input:focus{border-color:var(--green)}
+    .coupon-wrap .btn-coupon{background:var(--green);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s}
+    .coupon-wrap .btn-coupon:hover{background:var(--green2)}
+    .clear-cart-btn{font-size:13px;color:var(--red);font-weight:600;cursor:pointer;background:none;border:none;padding:0;transition:opacity .15s}
+    .clear-cart-btn:hover{opacity:.7}
+
+    /* ORDER SUMMARY */
+    .order-summary{background:#fff;border-radius:14px;border:1px solid var(--border);overflow:hidden;position:sticky;top:80px}
+    .os-head{padding:16px 20px;border-bottom:1px solid var(--border)}
+    .os-head h5{font-size:15px;font-weight:800;color:var(--text);margin:0}
+    .os-body{padding:20px}
+    .os-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13px}
+    .os-row .lbl{color:var(--text2)}
+    .os-row .val{font-weight:600;color:var(--text)}
+    .os-row .val.free{color:var(--green);font-weight:700}
+    .os-row .val.disc{color:var(--red);font-weight:700}
+    .os-divider{border:none;border-top:1px dashed var(--border);margin:14px 0}
+    .os-total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    .os-total-row .lbl{font-size:15px;font-weight:700;color:var(--text)}
+    .os-total-row .val{font-size:22px;font-weight:900;color:var(--green)}
+    .btn-checkout-main{display:block;width:100%;background:var(--green);color:#fff;border:none;border-radius:30px;padding:14px;font-size:15px;font-weight:800;text-align:center;cursor:pointer;transition:background .15s,transform .15s;text-decoration:none}
+    .btn-checkout-main:hover{background:var(--green2);color:#fff;transform:translateY(-1px)}
+    .os-back{display:block;text-align:center;font-size:13px;color:var(--green);font-weight:600;margin-top:12px}
+    .os-back:hover{text-decoration:underline}
+
+    /* TRUST BADGES */
+    .trust-badges{display:flex;flex-direction:column;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+    .trust-badge-item{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text2)}
+    .trust-badge-item i{font-size:18px;color:var(--green);width:22px;text-align:center;flex-shrink:0}
+    .trust-badge-item strong{color:var(--text);display:block;font-size:13px}
+
+    /* EMPTY */
+    .cart-empty{text-align:center;padding:60px 20px;background:#fff;border-radius:14px;border:1px solid var(--border)}
+    .cart-empty .empty-icon{font-size:80px;margin-bottom:16px;line-height:1}
+    .cart-empty h4{font-size:20px;font-weight:800;color:var(--text);margin-bottom:8px}
+    .cart-empty p{font-size:14px;color:var(--text2);margin-bottom:20px}
+
+    /* BOTTOM TRUST ROW */
+    .bottom-trust{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px}
+    .bt-item{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;align-items:center;gap:14px}
+    .bt-item .bt-icon{width:48px;height:48px;border-radius:12px;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--green);flex-shrink:0}
+    .bt-item .bt-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:2px}
+    .bt-item .bt-desc{font-size:12px;color:var(--text2)}
+    @@media(max-width:767px){.bottom-trust{grid-template-columns:1fr}.cart-table thead{display:none}.cart-table tbody td{display:block;padding:6px 12px}.cart-table tbody tr{display:block;margin-bottom:12px;border:1px solid var(--border);border-radius:10px}}
+</style>
+}
+
+<!-- PAGE TITLE -->
+<div style="text-align:center;margin-bottom:28px">
+    <h1 class="cart-page-title">Giỏ hàng</h1>
+    <div class="cart-bc">
+        <a href="/Shop">Trang chủ</a>
+        <span class="sep">/</span>
+        <span style="color:var(--text);font-weight:600">Giỏ hàng</span>
+    </div>
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="cart-empty">
+        <div class="empty-icon">🛒</div>
+        <h4>Giỏ hàng của bạn đang trống</h4>
+        <p>Hãy thêm sản phẩm vào giỏ hàng để tiếp tục mua sắm</p>
+        <a href="/Shop" class="btn-checkout-main" style="display:inline-block;width:auto;padding:12px 32px">
+            <i class="fas fa-store me-2"></i>Tiếp tục mua sắm
+        </a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <!-- LEFT: CART TABLE -->
+        <div class="col-lg-8">
+            <div style="background:#fff;border-radius:14px;border:1px solid var(--border);overflow:hidden">
+                <table class="cart-table">
+                    <thead>
+                        <tr>
+                            <th style="width:40%">Sản phẩm</th>
+                            <th>Đơn giá</th>
+                            <th>Số lượng</th>
+                            <th>Thành tiền</th>
+                            <th style="width:40px"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="td-product">
+                                        <a href="/Shop/Detail/@item.ProductId">
+                                            <img src="@(string.IsNullOrEmpty(item.ImageUrl) ? "https://placehold.co/70x70/e8f5ee/1a5c38?text=ZZZ" : item.ImageUrl)"
+                                                 onerror="this.src='https://placehold.co/70x70/e8f5ee/1a5c38?text=ZZZ'" alt="@item.ProductName" />
+                                        </a>
+                                        <div>
+                                            <a href="/Shop/Detail/@item.ProductId" class="pname">@item.ProductName</a>
+                                            <span class="punit">x@item.Quantity đơn vị</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="td-price">@item.Price.ToString("N0")₫</td>
+                                <td>
+                                    <form method="post" action="/Cart/Update">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="productId" value="@item.ProductId" />
+                                        <div class="qty-wrap">
+                                            <button type="submit" name="quantity" value="@(item.Quantity - 1)">−</button>
+                                            <span>@item.Quantity</span>
+                                            <button type="submit" name="quantity" value="@(item.Quantity + 1)">+</button>
+                                        </div>
+                                    </form>
+                                </td>
+                                <td class="td-subtotal">@item.Subtotal.ToString("N0")₫</td>
+                                <td>
+                                    <form method="post" action="/Cart/Remove">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="productId" value="@item.ProductId" />
+                                        <button type="submit" class="td-remove" title="Xóa sản phẩm">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <!-- BOTTOM BAR -->
+                <div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);background:#fafafa;flex-wrap:wrap;gap:10px">
+                    <a href="/Shop" style="font-size:13px;color:var(--green);font-weight:600;display:flex;align-items:center;gap:6px">
+                        <i class="fas fa-arrow-left"></i>Tiếp tục mua sắm
+                    </a>
+                    <form method="post" action="/Cart/Clear" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="clear-cart-btn" onclick="return confirm('Xóa toàn bộ giỏ hàng?')">
+                            <i class="fas fa-trash me-1"></i>Xóa tất cả
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- COUPON -->
+            <div style="background:#fff;border-radius:14px;border:1px solid var(--border);padding:18px 20px;margin-top:16px">
+                <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:10px">
+                    <i class="fas fa-tag me-2" style="color:var(--green)"></i>Mã giảm giá
+                </div>
+                <div class="coupon-wrap">
+                    <input type="text" placeholder="Nhập mã giảm giá..." id="couponInput" />
+                    <button class="btn-coupon" onclick="applyCoupon()">Áp dụng</button>
+                </div>
+            </div>
+
+            <!-- BOTTOM TRUST BADGES -->
+            <div class="bottom-trust">
+                <div class="bt-item">
+                    <div class="bt-icon"><i class="fas fa-truck"></i></div>
+                    <div>
+                        <div class="bt-title">Miễn phí vận chuyển</div>
+                        <div class="bt-desc">Đơn hàng từ 300.000₫ trở lên</div>
+                    </div>
+                </div>
+                <div class="bt-item">
+                    <div class="bt-icon"><i class="fas fa-credit-card"></i></div>
+                    <div>
+                        <div class="bt-title">Thanh toán linh hoạt</div>
+                        <div class="bt-desc">COD, VNPay, chuyển khoản</div>
+                    </div>
+                </div>
+                <div class="bt-item">
+                    <div class="bt-icon"><i class="fas fa-headset"></i></div>
+                    <div>
+                        <div class="bt-title">Hỗ trợ 24/7</div>
+                        <div class="bt-desc">Hotline 1900 1880</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: ORDER SUMMARY -->
+        <div class="col-lg-4">
+            <div class="order-summary">
+                <div class="os-head">
+                    <h5>Tóm tắt đơn hàng</h5>
+                </div>
+                <div class="os-body">
+                    <div class="os-row">
+                        <span class="lbl">Số sản phẩm</span>
+                        <span class="val">@Model.Items.Count()</span>
+                    </div>
+                    <div class="os-row">
+                        <span class="lbl">Tạm tính</span>
+                        <span class="val">@Model.Total.ToString("N0")₫</span>
+                    </div>
+                    <div class="os-row">
+                        <span class="lbl">Phí vận chuyển</span>
+                        @if (Model.Total >= freeshipThreshold)
+                        {
+                            <span class="val free"><i class="fas fa-check-circle me-1"></i>Miễn phí</span>
+                        }
+                        else
+                        {
+                            <span class="val">0₫</span>
+                        }
+                    </div>
+                    <div class="os-row">
+                        <span class="lbl">Thuế (VAT)</span>
+                        <span class="val">0₫</span>
+                    </div>
+                    <div class="os-row" id="couponRow" style="display:none">
+                        <span class="lbl">Giảm giá</span>
+                        <span class="val disc" id="couponDiscount">-0₫</span>
+                    </div>
+                    <hr class="os-divider" />
+                    <div class="os-total-row">
+                        <span class="lbl">Tổng cộng</span>
+                        <span class="val">@Model.Total.ToString("N0")₫</span>
+                    </div>
+                    <a href="/Checkout" class="btn-checkout-main">
+                        <i class="fas fa-lock me-2"></i>Tiến hành thanh toán
+                    </a>
+                    <a href="/Shop" class="os-back">
+                        <i class="fas fa-arrow-left me-1"></i>Tiếp tục mua sắm
+                    </a>
+
+                    <!-- TRUST BADGES -->
+                    <div class="trust-badges">
+                        <div class="trust-badge-item">
+                            <i class="fas fa-shield-alt"></i>
+                            <div><strong>Thanh toán an toàn</strong>Mã hóa SSL 256-bit</div>
+                        </div>
+                        <div class="trust-badge-item">
+                            <i class="fas fa-undo-alt"></i>
+                            <div><strong>Đổi trả miễn phí</strong>Trong vòng 7 ngày</div>
+                        </div>
+                        <div class="trust-badge-item">
+                            <i class="fas fa-leaf"></i>
+                            <div><strong>Hàng tươi mỗi ngày</strong>Cam kết chất lượng 100%</div>
+                        </div>
+                    </div>
+
+                    <!-- PAYMENT ICONS -->
+                    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+                        <div style="font-size:11px;color:var(--text2);margin-bottom:8px;text-align:center">Chấp nhận thanh toán</div>
+                        <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap">
+                            <span class="pay-badge">COD</span>
+                            <span class="pay-badge">VNPay</span>
+                            <span class="pay-badge">MoMo</span>
+                            <span class="pay-badge">Chuyển khoản</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+function applyCoupon() {
+    var code = document.getElementById('couponInput').value.trim();
+    if (!code) { alert('Vui lòng nhập mã giảm giá'); return; }
+    // Demo: show coupon row
+    document.getElementById('couponRow').style.display = 'flex';
+    document.getElementById('couponDiscount').textContent = '-10.000₫';
+}
+</script>
+}

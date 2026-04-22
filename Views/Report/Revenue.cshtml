@@ -1,0 +1,147 @@
+@model SupermarketManagement.Models.ViewModels.RevenueReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo doanh thu";
+    ViewData["PageSub"] = "Thống kê doanh thu theo thời gian";
+    ViewData["ActiveMenu"] = "Report_Revenue";
+}
+
+@section Styles {
+<style>
+    .rpt-stat{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px 20px;box-shadow:var(--shadow)}
+    .rpt-stat-val{font-size:22px;font-weight:800;color:var(--text);line-height:1;margin-bottom:3px}
+    .rpt-stat-lbl{font-size:12px;color:var(--muted);font-weight:500}
+    .rpt-stat-ico{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+    .filter-bar{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .filter-bar .form-control{height:36px;font-size:13px;border-radius:7px}
+</style>
+}
+
+<form asp-action="Revenue" method="get" class="filter-bar">
+    <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)">
+        <i class="fas fa-calendar"></i> Từ
+    </div>
+    <input type="date" name="from" class="form-control" value="@Model.FromDate.ToString("yyyy-MM-dd")" style="width:150px" />
+    <span style="font-size:13px;color:var(--muted)">đến</span>
+    <input type="date" name="to" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" style="width:150px" />
+    <select name="groupBy" class="form-control" style="width:130px">
+        @if (Model.GroupBy == "day")
+        {
+            <option value="day" selected>Theo ngày</option>
+            <option value="month">Theo tháng</option>
+        }
+        else
+        {
+            <option value="day">Theo ngày</option>
+            <option value="month" selected>Theo tháng</option>
+        }
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter mr-1"></i>Lọc</button>
+    <button type="button" class="btn btn-success btn-sm" onclick="exportToCSV()"><i class="fas fa-file-excel mr-1"></i>Xuất CSV</button>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="rpt-stat" style="display:flex;align-items:center;gap:14px">
+            <div class="rpt-stat-ico" style="background:#eef2ff;color:#6366f1"><i class="fas fa-receipt"></i></div>
+            <div>
+                <div class="rpt-stat-val">@Model.TotalOrders.ToString("N0")</div>
+                <div class="rpt-stat-lbl">Tổng đơn hàng</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="rpt-stat" style="display:flex;align-items:center;gap:14px">
+            <div class="rpt-stat-ico" style="background:#d1fae5;color:#059669"><i class="fas fa-money-bill-wave"></i></div>
+            <div>
+                <div class="rpt-stat-val" style="color:#059669">@(Model.TotalRevenue >= 1000000 ? (Model.TotalRevenue/1000000).ToString("0.##") + "M ₫" : Model.TotalRevenue.ToString("N0") + " ₫")</div>
+                <div class="rpt-stat-lbl">Tổng doanh thu</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="rpt-stat" style="display:flex;align-items:center;gap:14px">
+            <div class="rpt-stat-ico" style="background:#fef3c7;color:#d97706"><i class="fas fa-chart-line"></i></div>
+            <div>
+                <div class="rpt-stat-val">@(Model.AvgOrderValue >= 1000000 ? (Model.AvgOrderValue/1000000).ToString("0.##") + "M ₫" : Model.AvgOrderValue.ToString("N0") + " ₫")</div>
+                <div class="rpt-stat-lbl">Giá trị TB / đơn</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title"><i class="fas fa-chart-bar mr-2" style="color:var(--accent)"></i>Biểu đồ doanh thu</span>
+            </div>
+            <div class="card-body">
+                <canvas id="revenueChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card" style="height:100%">
+            <div class="card-header">
+                <span class="card-title"><i class="fas fa-list mr-2" style="color:var(--accent)"></i>Chi tiết</span>
+            </div>
+            <div class="card-body" style="padding:0!important">
+                <div style="max-height:340px;overflow-y:auto">
+                    <table class="table table-sm" id="revenueTable" style="margin:0">
+                        <thead style="position:sticky;top:0;background:#f8fafc">
+                            <tr>
+                                <th>Thời gian</th>
+                                <th style="text-align:center">Đơn</th>
+                                <th style="text-align:right">Doanh thu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ChartData)
+                            {
+                                <tr>
+                                    <td style="font-size:12px">@item.Label</td>
+                                    <td style="text-align:center;font-size:12px">@item.Orders</td>
+                                    <td style="text-align:right;font-size:12px;font-weight:600;color:#059669">@item.Revenue.ToString("N0") ₫</td>
+                                </tr>
+                            }
+                            @if (!Model.ChartData.Any())
+                            {
+                                <tr><td colspan="3" class="text-center py-3" style="color:var(--muted);font-size:13px">Không có dữ liệu</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    var chartData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ChartData));
+    new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: {
+            labels: chartData.map(x => x.Label),
+            datasets: [{ label:'Doanh thu (₫)', data: chartData.map(x => x.Revenue),
+                backgroundColor:'rgba(99,102,241,0.15)', borderColor:'#6366f1',
+                borderWidth:2, borderRadius:6, borderSkipped:false }]
+        },
+        options: { responsive:true, plugins:{ legend:{display:false},
+            tooltip:{ callbacks:{ label: ctx => new Intl.NumberFormat('vi-VN').format(ctx.raw)+' ₫' } } },
+            scales:{ y:{ beginAtZero:true, grid:{color:'#f1f5f9'},
+                ticks:{ font:{size:11}, callback: v => v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v } },
+                x:{ grid:{display:false}, ticks:{font:{size:11}} } } }
+    });
+
+    function exportToCSV() {
+        var rows = [['Thời gian','Số đơn','Doanh thu']];
+        chartData.forEach(x => rows.push([x.Label, x.Orders, x.Revenue]));
+        var csv = rows.map(r => r.map(c => '"'+c+'"').join(',')).join('\n');
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
+        a.download = 'BaoCaoDoanhThu.csv'; a.click();
+        toastr.success('Xuất CSV thành công!');
+    }
+</script>
+}

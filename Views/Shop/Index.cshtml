@@ -1,0 +1,578 @@
+﻿@model SupermarketManagement.Models.ViewModels.ShopViewModel
+@using SupermarketManagement.Models.ViewModels
+@{
+    var catName = Model.SelectedCategoryId.HasValue
+        ? (Model.Categories.FirstOrDefault(c => c.CategoryId == Model.SelectedCategoryId)?.CategoryName ?? "Sản phẩm")
+        : null;
+    ViewData["Title"] = catName ?? (!string.IsNullOrEmpty(Model.SearchKeyword) ? $"Tìm: {Model.SearchKeyword}" : "Trang chủ – Mua sắm thực phẩm tươi ngon");
+    ViewData["MetaDesc"] = "Siêu Thị ZZZ – Hơn 1000 sản phẩm tươi ngon, giao hàng nhanh, giá tốt mỗi ngày.";
+    Layout = "~/Views/Shared/_ShopLayout.cshtml";
+    bool isHome = !Model.SelectedCategoryId.HasValue && string.IsNullOrEmpty(Model.SearchKeyword);
+}
+
+@section Styles {
+<style>
+/* ── FASTKART LAYOUT ── */
+.shop-wrap{display:flex;gap:20px;align-items:flex-start}
+.shop-sidebar{width:220px;flex-shrink:0}
+.shop-main{flex:1;min-width:0}
+
+/* Sidebar */
+.sb-box{background:#fff;border-radius:12px;box-shadow:var(--sh);overflow:hidden;margin-bottom:16px}
+.sb-head{background:var(--green);color:#fff;padding:11px 14px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px}
+.sb-cat-item{display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:13px;color:var(--text);border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer;text-decoration:none}
+.sb-cat-item:hover,.sb-cat-item.active{background:var(--green-light);color:var(--green);font-weight:600}
+.sb-cat-item i{width:16px;text-align:center;color:var(--green);font-size:13px}
+.sb-cat-item .cnt{margin-left:auto;font-size:11px;color:#999}
+
+/* Product card Fastkart style */
+.fcard{background:#fff;border-radius:10px;border:1px solid var(--border);overflow:hidden;transition:box-shadow .2s,transform .2s;display:flex;flex-direction:column;height:100%;position:relative}
+.fcard:hover{box-shadow:0 6px 24px rgba(0,0,0,.12);transform:translateY(-3px)}
+.fcard .fimg{position:relative;background:#fafafa;padding:14px;aspect-ratio:1;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.fcard .fimg img{width:100%;height:100%;object-fit:contain;transition:transform .3s}
+.fcard:hover .fimg img{transform:scale(1.07)}
+.fcard .fbadge{position:absolute;top:8px;left:8px;background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:4px}
+.fcard .fbadge.new{background:var(--green)}
+.fcard .fwish{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.9);border:none;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#ccc;font-size:13px;transition:color .15s}
+.fcard .fwish:hover{color:var(--red)}
+.fcard .fbody{padding:10px 12px 12px;flex:1;display:flex;flex-direction:column}
+.fcard .fcat{font-size:11px;color:#999;margin-bottom:2px}
+.fcard .fname{font-size:13px;font-weight:600;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;margin-bottom:4px;text-decoration:none}
+.fcard .fname:hover{color:var(--green)}
+.fcard .fstars{color:#f9a825;font-size:11px;margin-bottom:4px}
+.fcard .fstock{font-size:11px;font-weight:600;margin-bottom:6px}
+.fcard .fstock.in{color:var(--green)}.fcard .fstock.out{color:var(--red)}
+.fcard .fprice{font-size:16px;font-weight:900;color:var(--green)}
+.fcard .fprice-orig{font-size:12px;color:#aaa;text-decoration:line-through;margin-left:4px}
+.fcard .fadd-btn{margin-top:auto;background:var(--green-light);border:1.5px solid var(--green);color:var(--green);border-radius:6px;padding:7px 10px;font-size:12px;font-weight:700;width:100%;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px}
+.fcard .fadd-btn:hover{background:var(--green);color:#fff}
+.fcard .fadd-btn:disabled{border-color:#ccc;color:#ccc;background:#f5f5f5;cursor:not-allowed}
+
+/* Section heading */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sh .st{font-size:18px;font-weight:800;color:var(--text)}
+.sh .sa{font-size:13px;color:var(--red);font-weight:600}
+.sh .sa:hover{text-decoration:underline}
+.sh-line{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sh-line .st{font-size:18px;font-weight:800;color:var(--text)}
+.sh-line::after{content:'';flex:1;height:2px;background:linear-gradient(to right,var(--green),transparent)}
+
+/* Promo banner cards */
+.promo-card{border-radius:12px;padding:20px 18px;position:relative;overflow:hidden;min-height:110px;display:flex;flex-direction:column;justify-content:center}
+.promo-card .tag{font-size:10px;font-weight:800;padding:2px 8px;border-radius:12px;display:inline-block;margin-bottom:6px}
+.promo-card .title{font-size:1.1rem;font-weight:900;line-height:1.2;margin-bottom:4px}
+.promo-card .sub{font-size:12px;opacity:.85}
+.promo-card .btn-shop{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:5px 14px;border-radius:20px;margin-top:8px;text-decoration:none;transition:opacity .15s}
+.promo-card .btn-shop:hover{opacity:.85}
+.promo-card .deco{position:absolute;right:-10px;bottom:-10px;font-size:80px;opacity:.12}
+
+/* Pagination */
+.page-link{color:var(--green);border-radius:6px!important}
+.page-item.active .page-link{background:var(--green);border-color:var(--green)}
+
+/* Custom sort dropdown */
+.zzz-sort-dd.open .zzz-sort-menu{display:block!important}
+.zzz-sort-dd.open .zzz-sort-btn{border-color:var(--green)}
+.zzz-sort-dd.open .fa-chevron-down{transform:rotate(180deg)}
+
+/* ── HERO ── */
+.hero-slide{position:relative;height:340px;background-size:cover;background-position:center;display:flex;align-items:center}
+.hero-slide.green-bg{background:#1a5c38}
+.hero-overlay{position:absolute;inset:0;background:linear-gradient(105deg,rgba(8,28,14,.85) 0%,rgba(8,28,14,.45) 55%,transparent 100%)}
+.hero-content{position:relative;z-index:2;padding:0 44px;max-width:400px}
+.hero-tag{display:inline-block;background:var(--lime);color:var(--green);font-size:11px;font-weight:800;padding:3px 14px;border-radius:20px;margin-bottom:14px;letter-spacing:.6px;text-transform:uppercase}
+.hero-title{font-size:2.1rem;font-weight:900;color:#fff;line-height:1.12;margin-bottom:10px}
+.hero-sub{font-size:13px;color:rgba(255,255,255,.82);margin-bottom:22px;line-height:1.65}
+.hero-btn{display:inline-flex;align-items:center;gap:8px;background:var(--lime);color:var(--green);font-weight:800;font-size:13px;padding:12px 28px;border-radius:30px;transition:all .2s;box-shadow:0 4px 16px rgba(181,229,80,.4)}
+.hero-btn:hover{background:#c8f060;transform:translateY(-2px);color:var(--green);box-shadow:0 6px 20px rgba(181,229,80,.5)}
+/* Fastkart-style hero: product image floating right */
+.hero-product-img{position:absolute;right:0;bottom:0;height:110%;max-width:45%;object-fit:contain;z-index:1;filter:drop-shadow(0 8px 24px rgba(0,0,0,.3));animation:floatImg 3.5s ease-in-out infinite}
+@@keyframes floatImg{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+/* Hero text animation */
+@@keyframes heroIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.carousel-item.active .animate-hero .hero-tag{animation:heroIn .45s ease both}
+.carousel-item.active .animate-hero .hero-title{animation:heroIn .5s .08s ease both}
+.carousel-item.active .animate-hero .hero-sub{animation:heroIn .5s .18s ease both}
+.carousel-item.active .animate-hero .hero-btn{animation:heroIn .5s .28s ease both}
+/* Side banners */
+.side-banner{display:block;border-radius:14px;overflow:hidden;position:relative;background-size:cover;background-position:center;text-decoration:none;transition:transform .25s,box-shadow .25s}
+.side-banner:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.side-banner-overlay{position:absolute;inset:0}
+.side-banner-body{position:relative;z-index:1;padding:18px 20px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.side-tag{display:inline-block;background:var(--lime);color:var(--green);font-size:10px;font-weight:800;padding:2px 10px;border-radius:12px;margin-bottom:6px;align-self:flex-start}
+.side-title{font-size:1.05rem;font-weight:900;color:#fff;line-height:1.25;margin-bottom:6px}
+.side-cta{font-size:12px;font-weight:700;color:var(--lime)}
+/* Organic banner (Fastkart promo strip) */
+.organic-banner{border-radius:16px;overflow:hidden;position:relative;background:linear-gradient(120deg,#1a5c38 0%,#2d7a4f 60%,#3a9e65 100%);padding:28px 32px;display:flex;align-items:center;justify-content:space-between;min-height:140px}
+.organic-banner .ob-text{position:relative;z-index:2;max-width:55%}
+.organic-banner .ob-tag{display:inline-block;background:var(--lime);color:var(--green);font-size:10px;font-weight:800;padding:2px 12px;border-radius:20px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+.organic-banner .ob-title{font-size:1.6rem;font-weight:900;color:#fff;line-height:1.15;margin-bottom:6px}
+.organic-banner .ob-sub{font-size:12px;color:rgba(255,255,255,.8);margin-bottom:14px}
+.organic-banner .ob-btn{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--green);font-size:12px;font-weight:800;padding:9px 22px;border-radius:24px;transition:all .2s}
+.organic-banner .ob-btn:hover{background:var(--lime);color:var(--green)}
+.organic-banner .ob-img{position:absolute;right:-10px;bottom:0;height:130%;max-width:48%;object-fit:contain;z-index:1;filter:drop-shadow(0 4px 16px rgba(0,0,0,.2))}
+/* Trust strip cards */
+.trust-strip-card{background:#fff;border-radius:14px;border:1px solid var(--border);padding:16px 18px;display:flex;align-items:center;gap:14px;box-shadow:var(--sh);transition:transform .2s,box-shadow .2s}
+.trust-strip-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,0,0,.1)}
+.tsc-icon{width:46px;height:46px;border-radius:12px;background:var(--green-light);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tsc-icon i{font-size:20px;color:var(--green)}
+.tsc-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:2px}
+.tsc-sub{font-size:11px;color:var(--text2)}
+/* Category pill icon */
+.cat-pill-icon{width:64px;height:64px;border-radius:50%;background:var(--green-light);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;transition:all .2s}
+.cat-pill-icon:hover{background:var(--green);border-color:var(--green)}
+.cat-pill-icon i{color:var(--green);transition:color .2s}
+.cat-pill-icon:hover i{color:#fff}
+/* Photo promo banners */
+.photo-promo{border-radius:16px;overflow:hidden;position:relative;background-size:cover;background-position:center;min-height:150px;display:flex;align-items:center}
+.photo-promo-overlay{position:absolute;inset:0}
+.photo-promo-body{position:relative;z-index:1;padding:26px 28px}
+.pp-tag{display:inline-block;background:rgba(255,255,255,.2);color:#fff;font-size:10px;font-weight:700;padding:3px 12px;border-radius:12px;margin-bottom:10px;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.25)}
+.pp-title{font-size:1.3rem;font-weight:900;color:#fff;line-height:1.2;margin-bottom:5px}
+.pp-sub{font-size:11px;color:rgba(255,255,255,.8);margin-bottom:14px}
+.pp-btn{display:inline-flex;align-items:center;gap:6px;background:var(--lime);color:var(--green);font-size:12px;font-weight:800;padding:8px 20px;border-radius:22px;transition:all .2s}
+.pp-btn:hover{background:#c8f060;transform:translateY(-1px)}
+/* Fresh section (white bg + product image) */
+.fresh-section{background:#fff;border-radius:16px;overflow:hidden;display:flex;align-items:stretch;min-height:160px;box-shadow:var(--sh)}
+.fresh-left{background:linear-gradient(135deg,#1a5c38,#2d7a4f);padding:28px 24px;flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.fresh-left::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.06)}
+.fresh-right{flex:0 0 200px;position:relative;overflow:hidden}
+.fresh-right img{width:100%;height:100%;object-fit:cover}
+/* Scroll reveal */
+@@keyframes revealUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0}.reveal.visible{animation:revealUp .55s ease both}
+/* Responsive */
+@@media(max-width:991px){.shop-sidebar{display:none}.shop-wrap{display:block}}
+@@media(max-width:767px){.hero-title{font-size:1.5rem}.hero-content{padding:0 22px}.hero-slide{height:260px}.organic-banner .ob-img{display:none}}
+</style>
+}
+
+<div class="shop-wrap">
+<!-- ── SIDEBAR ── -->
+<aside class="shop-sidebar">
+    <div class="sb-box">
+        <div class="sb-head"><i class="fas fa-th-large"></i> Danh mục sản phẩm</div>
+        <a href="/Shop" class="sb-cat-item @(isHome && !Model.SelectedCategoryId.HasValue ? "active" : "")">
+            <i class="fas fa-store"></i> Tất cả sản phẩm <span class="cnt">@Model.Products.Count()</span>
+        </a>
+        @foreach (var cat in Model.Categories)
+        {
+            <a href="/Shop?categoryId=@cat.CategoryId"
+               class="sb-cat-item @(Model.SelectedCategoryId == cat.CategoryId ? "active" : "")">
+                <i class="fas fa-tag"></i> @cat.CategoryName
+            </a>
+        }
+    </div>
+    @if (isHome)
+    {
+        <div class="sb-box">
+            <div class="sb-head"><i class="fas fa-bolt"></i> Ưu đãi hôm nay</div>
+            <div style="padding:14px">
+                <a href="/Shop?sort=price_asc" class="sb-cat-item" style="border-radius:6px;margin-bottom:4px;display:flex">
+                    <i class="fas fa-tags text-danger"></i> Flash Sale
+                </a>
+                <a href="/Shop?sort=newest" class="sb-cat-item" style="border-radius:6px;margin-bottom:4px;display:flex">
+                    <i class="fas fa-seedling" style="color:var(--green)"></i> Hàng mới về
+                </a>
+                <a href="/Shop?sort=bestseller" class="sb-cat-item" style="border-radius:6px;display:flex">
+                    <i class="fas fa-chart-line" style="color:#ff6d00"></i> Bán chạy nhất
+                </a>
+            </div>
+        </div>
+        <div class="side-banner mb-3" style="background-image:url('/images/veggies-white-1.jpg');background-color:#e8f5ee;min-height:120px">
+            <div class="side-banner-overlay" style="background:linear-gradient(160deg,rgba(10,35,18,.65),rgba(10,35,18,.3))"></div>
+            <div class="side-banner-body">
+                <span class="side-tag">Tươi mỗi giờ</span>
+                <div class="side-title">Rau Củ<br>Tươi Ngon</div>
+                <a href="/Shop" class="side-cta">Mua ngay →</a>
+            </div>
+        </div>
+        <div class="side-banner" style="background-image:url('/images/veggie-basket.jpg');background-color:#f5f5f5;min-height:120px">
+            <div class="side-banner-overlay" style="background:linear-gradient(160deg,rgba(10,35,18,.65),rgba(10,35,18,.3))"></div>
+            <div class="side-banner-body">
+                <span class="side-tag">Giảm đến 80%</span>
+                <div class="side-title">Giỏ Hàng<br>Tươi Ngon</div>
+                <a href="/Shop" class="side-cta">Mua ngay →</a>
+            </div>
+        </div>
+    }
+</aside>
+
+<!-- ── MAIN ── -->
+<div class="shop-main">
+
+@if (isHome)
+{
+    <!-- ══ HERO CAROUSEL + SIDE BANNERS ══ -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+            <div id="heroBanner" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000" style="border-radius:16px;overflow:hidden;height:340px">
+                <div class="carousel-indicators" style="margin-bottom:12px">
+                    <button type="button" data-bs-target="#heroBanner" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1" style="width:24px;height:4px;border-radius:2px;background:var(--lime)"></button>
+                    <button type="button" data-bs-target="#heroBanner" data-bs-slide-to="1" aria-label="Slide 2" style="width:24px;height:4px;border-radius:2px"></button>
+                    <button type="button" data-bs-target="#heroBanner" data-bs-slide-to="2" aria-label="Slide 3" style="width:24px;height:4px;border-radius:2px"></button>
+                </div>
+                <div class="carousel-inner h-100">
+                    <!-- Slide 1: Fastkart style — green bg + floating product image -->
+                    <div class="carousel-item active h-100">
+                        <div class="hero-slide green-bg" style="background:linear-gradient(120deg,#0d3d20 0%,#1a5c38 50%,#2d7a4f 100%)">
+                            <div class="hero-content animate-hero">
+                                <span class="hero-tag">Organic Market</span>
+                                <h1 class="hero-title">Rau Củ Tươi<br>Mỗi Ngày</h1>
+                                <p class="hero-sub">100% tự nhiên — nhập thẳng từ nông trại, đảm bảo tươi ngon và an toàn cho sức khoẻ.</p>
+                                <a href="/Shop" class="hero-btn"><i class="fas fa-shopping-basket me-1"></i>Mua sắm ngay</a>
+                            </div>
+                            <img src="/images/veggies-white-2.jpg" class="hero-product-img" alt="Rau củ tươi Siêu Thị ZZZ" />
+                        </div>
+                    </div>
+                    <!-- Slide 2: veggies market photo -->
+                    <div class="carousel-item h-100">
+                        <div class="hero-slide" style="background-image:url('/images/supermarket-veggies.jpg')">
+                            <div class="hero-overlay"></div>
+                            <div class="hero-content animate-hero">
+                                <span class="hero-tag">Fresh Veggies Everyday</span>
+                                <h2 class="hero-title">Chợ Rau Củ<br>Tươi Ngon Nhất</h2>
+                                <p class="hero-sub">Hàng trăm loại rau củ quả tươi, đa dạng, giá tốt — giao hàng tận nhà trong ngày.</p>
+                                <a href="/Shop" class="hero-btn"><i class="fas fa-leaf me-1"></i>Khám phá ngay</a>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Slide 3: aisle photo -->
+                    <div class="carousel-item h-100">
+                        <div class="hero-slide" style="background-image:url('/images/supermarket-aisle.jpg')">
+                            <div class="hero-overlay"></div>
+                            <div class="hero-content animate-hero">
+                                <span class="hero-tag">Giảm Đến 50%</span>
+                                <h2 class="hero-title">Hơn 1000<br>Sản Phẩm</h2>
+                                <p class="hero-sub">Siêu thị ZZZ — đa dạng hàng hoá, giá tốt mỗi ngày, giao hàng nhanh tận nhà.</p>
+                                <a href="/CustomerAuth/Register" class="hero-btn"><i class="fas fa-user-plus me-1"></i>Đăng ký nhận ưu đãi</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#heroBanner" data-bs-slide="prev" aria-label="Slide trước"><span class="carousel-control-prev-icon"></span></button>
+                <button class="carousel-control-next" type="button" data-bs-target="#heroBanner" data-bs-slide="next" aria-label="Slide tiếp theo"><span class="carousel-control-next-icon"></span></button>
+            </div>
+        </div>
+        <!-- Side banners: market photo + basket photo -->
+        <div class="col-lg-4 d-none d-lg-flex flex-column gap-3">
+            <a href="/Shop" class="side-banner" style="background-image:url('/images/veggies-market.jpg');flex:1" aria-label="Xem rau củ tươi">
+                <div class="side-banner-overlay" style="background:linear-gradient(160deg,rgba(8,28,14,.75),rgba(8,28,14,.35))"></div>
+                <div class="side-banner-body">
+                    <span class="side-tag">45% OFF</span>
+                    <div class="side-title">Rau Củ<br>Hữu Cơ</div>
+                    <div class="side-cta">Khám phá →</div>
+                </div>
+            </a>
+            <a href="/Shop" class="side-banner" style="background-image:url('/images/veggie-basket.jpg');background-color:#f5f5f5;flex:1" aria-label="Xem giỏ hàng tươi">
+                <div class="side-banner-overlay" style="background:linear-gradient(160deg,rgba(26,92,56,.7),rgba(26,92,56,.3))"></div>
+                <div class="side-banner-body">
+                    <span class="side-tag">Healthy Food</span>
+                    <div class="side-title">Organic<br>Market</div>
+                    <div class="side-cta">Mua ngay →</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- ══ TRUST STRIP ══ -->
+    <div class="row g-3 mb-4">
+        @{var strips = new[]{
+            ("fa-leaf","Rau Củ Tươi","Nhập hàng ngày từ nông trại"),
+            ("fa-truck","Giao Hàng Nhanh","Miễn phí đơn từ 300.000₫"),
+            ("fa-shield-alt","Hàng Chính Hãng","Cam kết 100% chất lượng"),
+            ("fa-headset","Hỗ Trợ 24/7","Hotline 1900 1880")
+        };}
+        @foreach (var (icon, title, sub) in strips)
+        {
+            <div class="col-6 col-md-3">
+                <div class="trust-strip-card reveal">
+                    <div class="tsc-icon"><i class="fas @icon"></i></div>
+                    <div>
+                        <div class="tsc-title">@title</div>
+                        <div class="tsc-sub">@sub</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- ══ ORGANIC MARKET BANNER (full-width, Fastkart style) ══ -->
+    <div class="organic-banner mb-4 reveal">
+        <div class="ob-text">
+            <span class="ob-tag">Best Vegetables Shopping Place</span>
+            <div class="ob-title">Organic Market<br><span style="color:var(--lime)">100% Natural</span></div>
+            <div class="ob-sub">Rau củ quả tươi ngon, sạch và an toàn — giao hàng nhanh tận nhà mỗi ngày.</div>
+            <a href="/Shop" class="ob-btn"><i class="fas fa-shopping-cart me-2"></i>Đặt hàng ngay</a>
+        </div>
+        <img src="/images/veggies-white-1.jpg" class="ob-img" alt="Rau củ tươi organic" />
+    </div>
+
+    <!-- ══ BROWSE BY CATEGORIES ══ -->
+    @if (Model.Categories.Any())
+    {
+        <div class="bg-white rounded-3 p-3 shadow-sm mb-4">
+            <div class="sh-line"><span class="st">Duyệt theo danh mục</span></div>
+            <div class="d-flex gap-3 overflow-auto pb-1" style="scrollbar-width:none">
+                @foreach (var cat in Model.Categories.Take(10))
+                {
+                    <a href="/Shop?categoryId=@cat.CategoryId" class="d-flex flex-column align-items-center gap-2 text-decoration-none flex-shrink-0" style="min-width:76px">
+                        <div class="cat-pill-icon">
+                            <i class="fas fa-tag"></i>
+                        </div>
+                        <span style="font-size:11px;font-weight:600;color:var(--text);text-align:center;line-height:1.3">@cat.CategoryName</span>
+                    </a>
+                }
+                <a href="/Shop" class="d-flex flex-column align-items-center gap-2 text-decoration-none flex-shrink-0" style="min-width:76px">
+                    <div class="cat-pill-icon" style="background:var(--green);border-color:var(--green)">
+                        <i class="fas fa-arrow-right" style="color:#fff"></i>
+                    </div>
+                    <span style="font-size:11px;font-weight:600;color:var(--text);text-align:center">Tất cả</span>
+                </a>
+            </div>
+        </div>
+    }
+
+    <!-- ══ FRESH SECTION: split card with real photo ══ -->
+    <div class="fresh-section mb-4 reveal">
+        <div class="fresh-left">
+            <div style="font-size:11px;font-weight:800;color:var(--lime);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">Fresher Products</div>
+            <div style="font-size:1.5rem;font-weight:900;color:#fff;line-height:1.2;margin-bottom:6px">Rau Củ Tươi<br>Mỗi Giờ</div>
+            <div style="font-size:12px;color:rgba(255,255,255,.75);margin-bottom:16px">Chỉ từ <strong style="color:var(--lime)">30.000₫</strong></div>
+            <a href="/Shop" style="display:inline-flex;align-items:center;gap:6px;background:var(--lime);color:var(--green);font-size:12px;font-weight:800;padding:8px 20px;border-radius:22px;text-decoration:none;transition:all .2s">
+                <i class="fas fa-shopping-basket"></i> Mua ngay
+            </a>
+        </div>
+        <div class="fresh-right">
+            <img src="/images/veggies-white-3.jpg" alt="Rau củ tươi ngon" style="width:100%;height:100%;object-fit:cover" />
+        </div>
+    </div>
+
+    <!-- ══ PHOTO PROMO BANNERS ══ -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="photo-promo reveal" style="background-image:url('/images/veggies-market.jpg')">
+                <div class="photo-promo-overlay" style="background:linear-gradient(120deg,rgba(8,28,14,.88) 0%,rgba(8,28,14,.5) 60%,transparent 100%)"></div>
+                <div class="photo-promo-body">
+                    <span class="pp-tag"><i class="fas fa-truck me-1"></i>Giao hàng miễn phí</span>
+                    <div class="pp-title">Giảm đến <span style="color:var(--lime)">50%</span><br>Giao trước 12:15</div>
+                    <div class="pp-sub">Đặt hàng trước 14h — nhận ngay trong ngày</div>
+                    <a href="/Shop" class="pp-btn"><i class="fas fa-arrow-right me-1"></i>Đặt hàng ngay</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="photo-promo reveal" style="background-image:url('/images/supermarket-aisle.jpg')">
+                <div class="photo-promo-overlay" style="background:linear-gradient(120deg,rgba(8,28,14,.88) 0%,rgba(8,28,14,.5) 60%,transparent 100%)"></div>
+                <div class="photo-promo-body">
+                    <span class="pp-tag"><i class="fas fa-id-card me-1"></i>Thẻ thành viên</span>
+                    <div class="pp-title">Giảm <span style="color:var(--lime)">5%</span><br>Mọi đơn hàng</div>
+                    <div class="pp-sub">Đăng ký miễn phí — nhận ưu đãi ngay hôm nay</div>
+                    <a href="/CustomerAuth/Register" class="pp-btn"><i class="fas fa-user-plus me-1"></i>Đăng ký ngay</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (!isHome)
+{
+    <div class="zzz-bc mb-3">
+        <a href="/Shop">Trang chủ</a><span class="sep">/</span>
+        @if (Model.SelectedCategoryId.HasValue) { <span>@catName</span> }
+        else { <span>Kết quả: "@Model.SearchKeyword"</span> }
+    </div>
+}
+
+<!-- PRODUCT SECTION -->
+<div class="bg-white rounded-3 p-3 shadow-sm">
+    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <div class="sh-line mb-0" style="flex:1">
+            <span class="st">
+                @if (!string.IsNullOrEmpty(Model.SearchKeyword)) { <span>Kết quả: "@Model.SearchKeyword"</span> }
+                else if (Model.SelectedCategoryId.HasValue) { <span>@catName</span> }
+                else { <span>Top Save Today</span> }
+            </span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span style="font-size:13px;color:var(--text2)">@Model.Products.Count() sản phẩm</span>
+            @{ var cs = string.IsNullOrEmpty(Model.Sort) ? "newest" : Model.Sort;
+               var sortLabels = new System.Collections.Generic.Dictionary<string,string>{{"newest","Mới nhất"},{"price_asc","Giá: Thấp → Cao"},{"price_desc","Giá: Cao → Thấp"},{"bestseller","Bán chạy nhất"}};
+            }
+            <div class="zzz-sort-dd" style="position:relative">
+                <button type="button" class="zzz-sort-btn" onclick="this.closest('.zzz-sort-dd').classList.toggle('open')"
+                        style="display:flex;align-items:center;gap:8px;padding:7px 14px;border:1.5px solid var(--border);border-radius:24px;background:#fff;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;white-space:nowrap;min-width:160px;justify-content:space-between;transition:border-color .15s">
+                    <span><i class="fas fa-sort-amount-down me-1" style="color:var(--green)"></i>@sortLabels[cs]</span>
+                    <i class="fas fa-chevron-down" style="font-size:10px;color:#999;transition:transform .2s"></i>
+                </button>
+                <div class="zzz-sort-menu" style="position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1.5px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);min-width:180px;z-index:200;overflow:hidden;display:none">
+                    @foreach (var kv in sortLabels)
+                    {
+                        <a href="/Shop?categoryId=@Model.SelectedCategoryId&keyword=@Model.SearchKeyword&sort=@kv.Key"
+                           style="display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:13px;font-weight:@(cs==kv.Key?"700":"500");color:@(cs==kv.Key?"var(--green)":"var(--text)");background:@(cs==kv.Key?"var(--green-light)":"transparent");transition:background .12s;text-decoration:none"
+                           onmouseover="if('@cs'!='@kv.Key')this.style.background='#f5f5f5'" onmouseout="if('@cs'!='@kv.Key')this.style.background='transparent'">
+                            @if (cs == kv.Key) { <i class="fas fa-check" style="font-size:11px;color:var(--green)"></i> } else { <span style="width:11px;display:inline-block"></span> }
+                            @kv.Value
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (isHome && Model.Categories.Any())
+    {
+        <div class="d-flex gap-2 mb-3 overflow-auto pb-1" style="scrollbar-width:none">
+            <a href="/Shop" class="btn btn-sm rounded-pill px-3 flex-shrink-0 @(Model.SelectedCategoryId == null ? "btn-green" : "btn-outline-secondary")" style="font-size:12px">Tất cả</a>
+            @foreach (var cat in Model.Categories.Take(8))
+            {
+                <a href="/Shop?categoryId=@cat.CategoryId"
+                   class="btn btn-sm rounded-pill px-3 flex-shrink-0 @(Model.SelectedCategoryId == cat.CategoryId ? "btn-green" : "btn-outline-secondary")" style="font-size:12px">
+                    @cat.CategoryName
+                </a>
+            }
+        </div>
+    }
+
+    @if (!Model.Products.Any())
+    {
+        <div class="text-center py-5">
+            <div style="font-size:64px;margin-bottom:12px">🔍</div>
+            <h5 style="color:var(--text2)">Không tìm thấy sản phẩm nào</h5>
+            <a href="/Shop" class="btn btn-green mt-2 rounded-pill px-4">Xem tất cả sản phẩm</a>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3">
+            @foreach (var p in Model.Products)
+            {
+                var salePrice = ProductDiscountHelper.GetSalePrice(p);
+                var discPct = ProductDiscountHelper.GetDiscountPercent(p);
+                var displayPrice = salePrice ?? p.Price;
+                <div class="col">
+                    <div class="fcard">
+                        <div class="fimg">
+                            <a href="/Shop/Detail/@p.ProductId">
+                                <img src="@(string.IsNullOrEmpty(p.ImageUrl) ? "https://placehold.co/200x200/e8f5ee/1a5c38?text=ZZZ" : p.ImageUrl)"
+                                     alt="@p.ProductName" loading="lazy"
+                                     onerror="this.src='https://placehold.co/200x200/e8f5ee/1a5c38?text=ZZZ'" />
+                            </a>
+                            @if (discPct.HasValue && discPct.Value > 0) { <span class="fbadge">-@discPct.Value.ToString("0")%</span> }
+                            @if (p.StockQuantity == 0)
+                            {
+                                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background:rgba(255,255,255,.75)">
+                                    <span class="badge bg-secondary px-3 py-2">Hết hàng</span>
+                                </div>
+                            }
+                            <button class="fwish" title="Yêu thích"><i class="far fa-heart"></i></button>
+                        </div>
+                        <div class="fbody">
+                            @if (p.Category != null) { <div class="fcat">@p.Category.CategoryName</div> }
+                            <a href="/Shop/Detail/@p.ProductId" class="fname">@p.ProductName</a>
+                            <div class="fstars">★★★★<span style="color:#ddd">★</span> <span style="color:#999;font-size:10px">(4.0)</span></div>
+                            <div class="fstock @(p.StockQuantity > 0 ? "in" : "out")">
+                                @(p.StockQuantity > 0 ? "● In Stock" : "● Out of Stock")
+                            </div>
+                            <div class="mb-2">
+                                <span class="fprice">@displayPrice.ToString("N0")₫</span>
+                                @if (salePrice.HasValue) { <span class="fprice-orig">@p.Price.ToString("N0")₫</span> }
+                            </div>
+                            @if (p.StockQuantity > 0)
+                            {
+                                <form method="post" action="/Cart/Add" class="form-add-cart">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@p.ProductId" />
+                                    <input type="hidden" name="quantity" value="1" />
+                                    <button type="submit" class="fadd-btn">
+                                        <i class="fas fa-plus"></i> Thêm vào giỏ
+                                    </button>
+                                </form>
+                            }
+                            else { <button class="fadd-btn" disabled>Hết hàng</button> }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="d-flex justify-content-center mt-4">
+                <nav aria-label="Phân trang">
+                    <ul class="pagination pagination-sm">
+                        @if (Model.CurrentPage > 1)
+                        {
+                            <li class="page-item"><a class="page-link" href="/Shop?categoryId=@Model.SelectedCategoryId&keyword=@Model.SearchKeyword&sort=@Model.Sort&page=@(Model.CurrentPage-1)"><i class="fas fa-chevron-left"></i></a></li>
+                        }
+                        @for (int i = Math.Max(1, Model.CurrentPage - 2); i <= Math.Min(Model.TotalPages, Model.CurrentPage + 2); i++)
+                        {
+                            <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                                <a class="page-link" href="/Shop?categoryId=@Model.SelectedCategoryId&keyword=@Model.SearchKeyword&sort=@Model.Sort&page=@i">@i</a>
+                            </li>
+                        }
+                        @if (Model.CurrentPage < Model.TotalPages)
+                        {
+                            <li class="page-item"><a class="page-link" href="/Shop?categoryId=@Model.SelectedCategoryId&keyword=@Model.SearchKeyword&sort=@Model.Sort&page=@(Model.CurrentPage+1)"><i class="fas fa-chevron-right"></i></a></li>
+                        }
+                    </ul>
+                </nav>
+            </div>
+        }
+        @if (isHome)
+        {
+            <div class="text-center mt-3">
+                <a href="/Shop?page=2" class="btn btn-outline-green rounded-pill px-5">XEM THÊM SẢN PHẨM</a>
+            </div>
+        }
+    }
+</div>
+
+</div><!-- end shop-main -->
+</div><!-- end shop-wrap -->
+
+@section Scripts {
+<script>
+// Close sort dropdown when clicking outside
+document.addEventListener('click', function(e) {
+    document.querySelectorAll('.zzz-sort-dd.open').forEach(function(dd) {
+        if (!dd.contains(e.target)) dd.classList.remove('open');
+    });
+});
+// Scroll reveal
+(function(){
+    var els = document.querySelectorAll('.reveal');
+    if (!els.length) return;
+    var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+            if(en.isIntersecting){ en.target.classList.add('visible'); io.unobserve(en.target); }
+        });
+    },{threshold:0.12});
+    els.forEach(function(el){ io.observe(el); });
+})();
+</script>
+@if (isHome)
+{
+    <!-- SEO: Organization structured data -->
+    <script type="application/ld+json">
+    {
+      "@@context": "https://schema.org",
+      "@@type": "GroceryStore",
+      "name": "Siêu Thị ZZZ",
+      "description": "Hệ thống siêu thị ZZZ – mua sắm thực phẩm tươi ngon, giao hàng nhanh, giá tốt mỗi ngày tại TP.HCM.",
+      "url": "https://sieuthizzz.vn",
+      "telephone": "1900-1880",
+      "address": {
+        "@@type": "PostalAddress",
+        "streetAddress": "123 Đường ABC",
+        "addressLocality": "Quận 1",
+        "addressRegion": "TP.HCM",
+        "addressCountry": "VN"
+      },
+      "openingHours": ["Mo-Fr 07:00-22:00", "Sa-Su 08:00-21:00"],
+      "priceRange": "₫₫",
+      "servesCuisine": "Grocery"
+    }
+    </script>
+}
+}

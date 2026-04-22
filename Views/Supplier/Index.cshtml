@@ -1,0 +1,60 @@
+@model IEnumerable<SupermarketManagement.Models.Supplier>
+@{
+    ViewData["Title"] = "Nhà cung cấp";
+    ViewData["PageSub"] = "Quản lý danh sách nhà cung cấp";
+    ViewData["ActiveMenu"] = "Supplier";
+}
+
+<div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+    <a asp-action="Create" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i>Thêm nhà cung cấp</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title"><i class="fas fa-truck mr-2" style="color:var(--accent)"></i>Danh sách nhà cung cấp</span>
+        <span style="font-size:12px;color:var(--muted)">@Model.Count() nhà cung cấp</span>
+    </div>
+    <div class="card-body" style="padding:0!important">
+        <table class="table" style="margin:0">
+            <thead>
+                <tr>
+                    <th>Tên nhà cung cấp</th>
+                    <th>Người liên hệ</th>
+                    <th>Điện thoại</th>
+                    <th>Email</th>
+                    <th>Địa chỉ</th>
+                    <th style="width:110px;text-align:center">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:10px">
+                                <div style="width:34px;height:34px;border-radius:10px;background:#eef2ff;color:#6366f1;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0"><i class="fas fa-truck"></i></div>
+                                <span style="font-weight:600">@item.SupplierName</span>
+                            </div>
+                        </td>
+                        <td>@item.ContactName</td>
+                        <td>@item.Phone</td>
+                        <td style="font-size:12px;color:var(--muted)">@item.Email</td>
+                        <td style="font-size:12px;color:var(--muted)">@item.Address</td>
+                        <td>
+                            <div style="display:flex;gap:5px;justify-content:center">
+                                <a asp-action="Edit" asp-route-id="@item.SupplierId" class="btn btn-sm btn-warning" title="Sửa"><i class="fas fa-edit"></i></a>
+                                <form asp-action="Delete" asp-route-id="@item.SupplierId" method="post" class="d-inline" onsubmit="return confirm('Xóa nhà cung cấp này?')">
+                                    <button type="submit" class="btn btn-sm btn-danger" title="Xóa"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6"><div class="empty-state"><i class="fas fa-truck"></i><p>Chưa có nhà cung cấp nào</p></div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,107 @@
+﻿@model X.PagedList.IPagedList<SupermarketManagement.Models.InventoryLog>
+@using X.PagedList.Mvc.Core
+@{
+    ViewData["Title"] = "Kho hàng";
+    ViewData["PageSub"] = "Lịch sử nhập xuất và điều chỉnh tồn kho";
+    ViewData["ActiveMenu"] = "Inventory";
+    ViewData["PageAction"] = "<a href='/Inventory/Adjust' class='btn btn-primary btn-sm'><i class='fas fa-plus mr-1'></i>Điều chỉnh kho</a>";
+    var products = ViewBag.Products as List<SupermarketManagement.Models.Product> ?? new();
+    var logTypes = ViewBag.LogTypes as string[] ?? Array.Empty<string>();
+}
+
+@section Styles {
+<style>
+    .filter-bar{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .filter-bar .form-control{height:36px;font-size:13px;border-radius:7px}
+</style>
+}
+
+<form asp-action="Index" method="get" class="filter-bar">
+    <select name="productId" class="form-control select2" style="width:260px">
+        <option value="">-- Tất cả sản phẩm --</option>
+        @foreach (var p in products)
+        {
+            if (p.ProductId == (int?)ViewBag.CurrentProductId)
+            {
+                <option value="@p.ProductId" selected>@p.ProductName</option>
+            }
+            else
+            {
+                <option value="@p.ProductId">@p.ProductName</option>
+            }
+        }
+    </select>
+    <select name="logType" class="form-control" style="width:160px">
+        <option value="">-- Tất cả loại --</option>
+        @foreach (var lt in logTypes)
+        {
+            var ltLabel = lt == "Import" ? "Nhập kho" : lt == "Export" ? "Xuất kho" : lt == "Adjust" ? "Điều chỉnh" : lt;
+            if (lt == ViewBag.CurrentLogType?.ToString())
+            {
+                <option value="@lt" selected>@ltLabel</option>
+            }
+            else
+            {
+                <option value="@lt">@ltLabel</option>
+            }
+        }
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search mr-1"></i>Lọc</button>
+    <a asp-action="Index" class="btn btn-sm" style="border:1px solid var(--border)">Xóa lọc</a>
+</form>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title"><i class="fas fa-warehouse mr-2" style="color:var(--accent)"></i>Lịch sử giao dịch kho</span>
+        <span style="font-size:12px;color:var(--muted)">Tổng: <strong>@Model.TotalItemCount</strong> giao dịch</span>
+    </div>
+    <div class="card-body" style="padding:0!important">
+        <table class="table" style="margin:0">
+            <thead>
+                <tr>
+                    <th style="width:70px"># Log</th>
+                    <th>Sản phẩm</th>
+                    <th style="text-align:center;width:110px">Số lượng</th>
+                    <th style="width:130px">Loại</th>
+                    <th>Ghi chú</th>
+                    <th style="width:140px">Thời gian</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model)
+                {
+                    var ltStyle = log.LogType == "Import" ? "background:#d1fae5;color:#065f46" : log.LogType == "Export" ? "background:#fef3c7;color:#92400e" : "background:#eef2ff;color:#4338ca";
+                    var ltLabel = log.LogType == "Import" ? "Nhập kho" : log.LogType == "Export" ? "Xuất kho" : log.LogType == "Adjust" ? "Điều chỉnh" : log.LogType;
+                    <tr>
+                        <td style="color:var(--muted);font-size:12px">#@log.LogId</td>
+                        <td style="font-weight:500">@(log.Product?.ProductName ?? $"ID: {log.ProductId}")</td>
+                        <td style="text-align:center">
+                            <span style="font-weight:700;color:@(log.ChangeQuantity > 0 ? "#059669" : "#ef4444")">
+                                @(log.ChangeQuantity > 0 ? "+" : "")@log.ChangeQuantity
+                            </span>
+                        </td>
+                        <td><span class="badge" style="@ltStyle;border-radius:5px;font-size:11px;padding:3px 8px;font-weight:600">@ltLabel</span></td>
+                        <td style="font-size:12px;color:var(--muted)">@(string.IsNullOrEmpty(log.Note) ? "—" : log.Note)</td>
+                        <td style="font-size:12px;color:var(--muted)">@log.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6" class="text-center py-4" style="color:var(--muted)"><i class="fas fa-inbox fa-2x d-block mb-2" style="opacity:.3"></i>Chưa có giao dịch nào</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer" style="background:#fff;border-top:1px solid var(--border);padding:10px 16px;display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:12px;color:var(--muted)">Trang @Model.PageNumber / @Model.PageCount</span>
+            @Html.PagedListPager(Model, page => Url.Action("Index", new { page, productId = ViewBag.CurrentProductId, logType = ViewBag.CurrentLogType }),
+                new PagedListRenderOptions { LiElementClasses = new[]{"page-item"}, PageClasses = new[]{"page-link"}, UlElementClasses = new[]{"pagination","pagination-sm","m-0"} })
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>$(function(){ $('.select2').select2({theme:'bootstrap4',placeholder:'-- Chọn sản phẩm --'}) })</script>
+}

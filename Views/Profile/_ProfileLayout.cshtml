@@ -1,0 +1,29 @@
+@{
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<div class="row">
+    <div class="col-md-3 mb-3">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <i class="fas fa-user-circle mr-2"></i>Tài khoản
+            </div>
+            <div class="list-group list-group-flush">
+                <a href="/Profile" class="list-group-item list-group-item-action @(currentAction == "Index" ? "active" : "")">
+                    <i class="fas fa-user mr-2"></i>Thông tin cá nhân
+                </a>
+                <a href="/Profile/ChangePassword" class="list-group-item list-group-item-action @(currentAction == "ChangePassword" ? "active" : "")">
+                    <i class="fas fa-lock mr-2"></i>Đổi mật khẩu
+                </a>
+                <a href="/MyOrders" class="list-group-item list-group-item-action">
+                    <i class="fas fa-list mr-2"></i>Đơn hàng của tôi
+                </a>
+                <a href="/CustomerAuth/Logout" class="list-group-item list-group-item-action text-danger">
+                    <i class="fas fa-sign-out-alt mr-2"></i>Đăng xuất
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        @RenderBody()
+    </div>
+</div>

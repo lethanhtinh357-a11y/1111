@@ -1,0 +1,84 @@
+@model SupermarketManagement.Models.ViewModels.HomeViewModel
+@using SupermarketManagement.Models.ViewModels
+@{
+    ViewData["Title"] = "Trang chủ";
+    Layout = "~/Views/Shared/_ShopLayout.cshtml";
+}
+
+<!-- Hero Banner -->
+<div class="rounded mb-4 p-5 text-white text-center" style="background: linear-gradient(135deg, #2E7D32, #66BB6A);">
+    <h2 class="font-weight-bold">Chào mừng đến Siêu Thị Online</h2>
+    <p class="lead mb-3">Mua sắm tiện lợi – Giao hàng nhanh – Giá tốt mỗi ngày</p>
+    <a href="/Shop" class="btn btn-warning btn-lg px-5">
+        <i class="fas fa-shopping-bag mr-2"></i>Mua sắm ngay
+    </a>
+</div>
+
+<!-- Danh mục nổi bật -->
+<h5 class="section-title">Danh mục sản phẩm</h5>
+<div class="row mb-4">
+    @foreach (var cat in Model.Categories)
+    {
+        <div class="col-4 col-md-2 mb-3">
+            <a href="/Shop?categoryId=@cat.CategoryId" class="category-card shadow-sm">
+                <i class="fas fa-tag"></i>
+                <div class="small mt-1">@cat.CategoryName</div>
+            </a>
+        </div>
+    }
+</div>
+
+<!-- Sản phẩm mới nhất -->
+@if (Model.NewestProducts.Any())
+{
+    <h5 class="section-title">Sản phẩm mới nhất</h5>
+    <div class="row mb-4">
+        @foreach (var p in Model.NewestProducts)
+        {
+            var salePrice = ProductDiscountHelper.GetSalePrice(p);
+            var discPct = ProductDiscountHelper.GetDiscountPercent(p);
+            <div class="col-6 col-md-3 mb-3">
+                @await Html.PartialAsync("_ProductCard", (p, salePrice, discPct))
+            </div>
+        }
+    </div>
+    <div class="text-center mb-4">
+        <a href="/Shop?sort=newest" class="btn btn-outline-success">Xem thêm sản phẩm mới</a>
+    </div>
+}
+
+<!-- Sản phẩm khuyến mãi -->
+@if (Model.SaleProducts.Any())
+{
+    <div class="p-3 rounded mb-4" style="background:#fff8e1">
+        <h5 class="section-title" style="border-color:#FF6F00;color:#FF6F00">
+            <i class="fas fa-fire mr-2"></i>Đang khuyến mãi
+        </h5>
+        <div class="row">
+            @foreach (var p in Model.SaleProducts)
+            {
+                var salePrice = ProductDiscountHelper.GetSalePrice(p);
+                var discPct = ProductDiscountHelper.GetDiscountPercent(p);
+                <div class="col-6 col-md-3 mb-3">
+                    @await Html.PartialAsync("_ProductCard", (p, salePrice, discPct))
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Sản phẩm bán chạy -->
+@if (Model.BestSellers.Any())
+{
+    <h5 class="section-title">Bán chạy nhất</h5>
+    <div class="row mb-4">
+        @foreach (var p in Model.BestSellers)
+        {
+            var salePrice = ProductDiscountHelper.GetSalePrice(p);
+            var discPct = ProductDiscountHelper.GetDiscountPercent(p);
+            <div class="col-6 col-md-3 mb-3">
+                @await Html.PartialAsync("_ProductCard", (p, salePrice, discPct))
+            </div>
+        }
+    </div>
+}

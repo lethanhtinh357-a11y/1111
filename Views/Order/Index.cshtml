@@ -1,0 +1,83 @@
+@model X.PagedList.IPagedList<SupermarketManagement.Models.Order>
+@using X.PagedList.Mvc.Core
+@{
+    ViewData["Title"] = "Đơn hàng";
+    ViewData["PageSub"] = "Quản lý và theo dõi đơn hàng";
+    ViewData["ActiveMenu"] = "Order";
+    var statuses = ViewBag.Statuses as string[] ?? Array.Empty<string>();
+}
+
+<form asp-action="Index" method="get" class="filter-bar">
+    <select name="status" class="form-control" style="width:180px">
+        <option value="">-- Tất cả trạng thái --</option>
+        @foreach (var s in statuses)
+        {
+            var sLabel = s == "Completed" ? "Hoàn thành" : s == "Pending" ? "Chờ xử lý" : s == "Cancelled" ? "Đã hủy" : s;
+            if (s == ViewBag.CurrentStatus?.ToString())
+            { <option value="@s" selected>@sLabel</option> }
+            else
+            { <option value="@s">@sLabel</option> }
+        }
+    </select>
+    <input type="date" name="from" class="form-control" value="@ViewBag.CurrentFrom" style="width:150px" />
+    <input type="date" name="to" class="form-control" value="@ViewBag.CurrentTo" style="width:150px" />
+    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search mr-1"></i>Lọc</button>
+    <a asp-action="Index" class="btn btn-sm" style="border:1px solid var(--border)"><i class="fas fa-times mr-1"></i>Xóa lọc</a>
+    <span style="margin-left:auto;font-size:12px;color:var(--muted)">Tổng: <strong style="color:var(--text)">@Model.TotalItemCount</strong> đơn</span>
+</form>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title"><i class="fas fa-receipt mr-2" style="color:var(--accent)"></i>Danh sách đơn hàng</span>
+        <span style="font-size:12px;color:var(--muted)">Trang @Model.PageNumber / @Model.PageCount</span>
+    </div>
+    <div class="card-body" style="padding:0!important">
+        <div class="table-responsive">
+            <table class="table" style="margin:0">
+                <thead>
+                    <tr>
+                        <th>Mã ĐH</th>
+                        <th>Ngày bán</th>
+                        <th>Khách hàng</th>
+                        <th>Thu ngân</th>
+                        <th style="text-align:right">Tổng tiền</th>
+                        <th>Thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th style="width:60px;text-align:center">Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model)
+                    {
+                        var stStyle = o.Status == "Completed" ? "background:#d1fae5;color:#065f46" : o.Status == "Cancelled" ? "background:#fee2e2;color:#991b1b" : o.Status == "Pending" ? "background:#fef3c7;color:#92400e" : "background:#f1f5f9;color:#475569";
+                        var stLabel = o.Status == "Completed" ? "Hoàn thành" : o.Status == "Cancelled" ? "Đã hủy" : o.Status == "Pending" ? "Chờ xử lý" : (o.Status ?? "Mới");
+                        <tr>
+                            <td style="font-weight:700;color:var(--accent)">#@o.OrderId</td>
+                            <td style="font-size:12px;color:var(--muted)">@o.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td style="font-weight:500">@(o.Customer?.CustomerName ?? "Khách lẻ")</td>
+                            <td style="font-size:12px;color:var(--muted)">@(o.User?.FullName ?? o.User?.Username ?? "-")</td>
+                            <td style="text-align:right;font-weight:700;color:#059669">@o.TotalAmount.ToString("N0") ₫</td>
+                            <td><span class="badge badge-secondary">@o.PaymentMethod</span></td>
+                            <td><span class="badge" style="@stStyle;border-radius:6px;font-size:11px;padding:3px 10px;font-weight:600">@stLabel</span></td>
+                            <td style="text-align:center">
+                                <a asp-action="Detail" asp-route-id="@o.OrderId" class="btn btn-sm btn-info"><i class="fas fa-eye"></i></a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="8"><div class="empty-state"><i class="fas fa-inbox"></i><p>Không có đơn hàng nào</p></div></td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer" style="background:#fff;border-top:1px solid var(--border);padding:12px 18px;display:flex;justify-content:space-between;align-items:center;border-radius:0 0 12px 12px">
+            <span style="font-size:12px;color:var(--muted)">Hiển thị @Model.FirstItemOnPage–@Model.LastItemOnPage / @Model.TotalItemCount đơn</span>
+            @Html.PagedListPager(Model, page => Url.Action("Index", new { page, status = ViewBag.CurrentStatus, from = ViewBag.CurrentFrom, to = ViewBag.CurrentTo }),
+                new PagedListRenderOptions { LiElementClasses = new[]{"page-item"}, PageClasses = new[]{"page-link"}, UlElementClasses = new[]{"pagination","pagination-sm","m-0"} })
+        </div>
+    }
+</div>

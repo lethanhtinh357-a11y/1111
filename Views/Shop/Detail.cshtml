@@ -1,0 +1,215 @@
+@model SupermarketManagement.Models.Product
+@using SupermarketManagement.Models.ViewModels
+@{
+    ViewData["Title"] = Model.ProductName;
+    ViewData["MetaDesc"] = $"Mua {Model.ProductName} tại Siêu Thị ZZZ – Hàng tươi ngon, giao hàng nhanh, giá tốt.";
+    ViewData["OgImage"] = Model.ImageUrl;
+    Layout = "~/Views/Shared/_ShopLayout.cshtml";
+    var salePrice = ProductDiscountHelper.GetSalePrice(Model);
+    var discPct = ProductDiscountHelper.GetDiscountPercent(Model);
+    var displayPrice = salePrice ?? Model.Price;
+    var relatedProducts = ViewBag.RelatedProducts as List<SupermarketManagement.Models.Product> ?? new();
+}
+
+<div class="zzz-bc mb-3">
+    <a href="/Shop">Trang chủ</a>
+    @if (Model.Category != null) { <span class="sep">/</span><a href="/Shop?categoryId=@Model.CategoryId">@Model.Category.CategoryName</a> }
+    <span class="sep">/</span><span>@Model.ProductName</span>
+</div>
+
+<div class="bg-white rounded-3 shadow-sm mb-4 p-4">
+    <div class="row g-4">
+        <!-- IMAGE -->
+        <div class="col-md-5">
+            <div style="border-radius:16px;background:#fafafa;padding:24px;display:flex;align-items:center;justify-content:center;min-height:340px;position:relative;border:1px solid var(--border)">
+                @if (discPct.HasValue && discPct.Value > 0)
+                {
+                    <div style="position:absolute;top:12px;left:12px;background:var(--red);color:#fff;font-size:13px;font-weight:800;padding:6px 12px;border-radius:50%;width:56px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;text-align:center">
+                        <span>@discPct.Value.ToString("0")%</span>
+                        <span style="font-size:9px">GIẢM</span>
+                    </div>
+                }
+                <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "https://placehold.co/300x300/e8f5ee/1a5c38?text=ZZZ" : Model.ImageUrl)"
+                     id="mainImg" class="img-fluid" alt="@Model.ProductName"
+                     style="max-height:300px;object-fit:contain;transition:transform .3s"
+                     onerror="this.src='https://placehold.co/300x300/e8f5ee/1a5c38?text=ZZZ'" />
+            </div>
+            <!-- Thumbnail strip -->
+            <div class="d-flex gap-2 mt-3 justify-content-center">
+                <div onclick="document.getElementById('mainImg').src=this.querySelector('img').src"
+                     style="width:64px;height:64px;border-radius:8px;border:2px solid var(--green);padding:4px;cursor:pointer;background:#fafafa;display:flex;align-items:center;justify-content:center">
+                    <img src="@(string.IsNullOrEmpty(Model.ImageUrl) ? "https://placehold.co/60x60/e8f5ee/1a5c38?text=ZZZ" : Model.ImageUrl)"
+                         style="width:100%;height:100%;object-fit:contain" alt="@Model.ProductName" />
+                </div>
+            </div>
+        </div>
+
+        <!-- INFO -->
+        <div class="col-md-7">
+            @if (Model.Category != null)
+            {
+                <a href="/Shop?categoryId=@Model.CategoryId"
+                   style="background:var(--green-light);color:var(--green);font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:10px;border:1px solid var(--green)">
+                    <i class="fas fa-tag me-1"></i>@Model.Category.CategoryName
+                </a>
+            }
+            <h1 style="font-size:1.5rem;font-weight:800;line-height:1.4;margin-bottom:8px;color:var(--text)">@Model.ProductName</h1>
+            <div style="font-size:13px;color:var(--text2);margin-bottom:16px">
+                <i class="fas fa-fire text-danger me-1"></i>
+                <span style="color:var(--red);font-weight:600">100 đã bán trong 35 giờ qua</span>
+            </div>
+
+            <!-- PRICE -->
+            <div style="background:var(--green-light);border:1px solid var(--green);border-radius:12px;padding:16px;margin-bottom:16px">
+                <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                    <span style="font-size:2.2rem;font-weight:900;color:var(--green)">@displayPrice.ToString("N0")₫</span>
+                    @if (salePrice.HasValue)
+                    {
+                        <span style="font-size:1.1rem;color:#aaa;text-decoration:line-through">@Model.Price.ToString("N0")₫</span>
+                        <span style="background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:12px">
+                            Tiết kiệm @((Model.Price - salePrice.Value).ToString("N0"))₫
+                        </span>
+                    }
+                </div>
+            </div>
+
+            <!-- STOCK -->
+            <div class="mb-3">
+                @if (Model.StockQuantity > 10)
+                {
+                    <span style="background:#e8f5e9;color:#2e7d32;font-size:13px;font-weight:600;padding:5px 12px;border-radius:20px"><i class="fas fa-check-circle me-1"></i>Còn hàng</span>
+                }
+                else if (Model.StockQuantity > 0)
+                {
+                    <span style="background:#fff8e1;color:#f57f17;font-size:13px;font-weight:600;padding:5px 12px;border-radius:20px"><i class="fas fa-exclamation-circle me-1"></i>Còn @Model.StockQuantity sản phẩm</span>
+                }
+                else
+                {
+                    <span style="background:#ffebee;color:var(--red);font-size:13px;font-weight:600;padding:5px 12px;border-radius:20px"><i class="fas fa-times-circle me-1"></i>Hết hàng</span>
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.Description))
+            {
+                <p style="font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:16px">@Model.Description</p>
+            }
+
+            @if (Model.StockQuantity > 0)
+            {
+                <form method="post" action="/Cart/Add" class="form-add-cart" data-product-img="1">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@Model.ProductId" />
+                    <div class="d-flex gap-3 align-items-center mb-3 flex-wrap">
+                        <div class="d-flex align-items-center border rounded-pill overflow-hidden" style="width:130px;border-color:var(--green)!important">
+                            <button type="button" class="btn border-0 px-3 py-2" id="btnMinus" style="background:var(--green-light);color:var(--green);font-weight:700">−</button>
+                            <input type="number" name="quantity" id="qty" value="1" min="1" max="@Model.StockQuantity"
+                                   class="form-control text-center border-0 shadow-none" style="width:50px;font-weight:700" />
+                            <button type="button" class="btn border-0 px-3 py-2" id="btnPlus" style="background:var(--green-light);color:var(--green);font-weight:700">+</button>
+                        </div>
+                        <button type="submit" class="btn btn-green btn-lg fw-bold flex-grow-1 rounded-pill">
+                            <i class="fas fa-cart-plus me-2"></i>Thêm vào giỏ hàng
+                        </button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <button class="btn btn-secondary btn-lg w-100 mb-3 rounded-pill" disabled>
+                    <i class="fas fa-times me-2"></i>Hết hàng
+                </button>
+            }
+
+            <!-- GUARANTEES -->
+            <div style="border:1px solid var(--border);border-radius:12px;padding:14px;background:#fafafa;font-size:13px">
+                <div class="d-flex align-items-center gap-2 mb-2"><i class="fas fa-truck" style="color:var(--green);width:20px"></i><span><strong>Giao hàng nhanh</strong> — Miễn phí đơn từ 300.000₫</span></div>
+                <div class="d-flex align-items-center gap-2 mb-2"><i class="fas fa-undo" style="color:#1565c0;width:20px"></i><span><strong>Đổi trả miễn phí</strong> trong 7 ngày</span></div>
+                <div class="d-flex align-items-center gap-2"><i class="fas fa-shield-alt" style="color:var(--green);width:20px"></i><span><strong>Hàng chính hãng</strong> — Cam kết chất lượng</span></div>
+            </div>
+
+            <!-- SKU / CATEGORY INFO -->
+            <div style="font-size:12px;color:var(--text2);margin-top:12px;line-height:1.8">
+                <div><strong>SKU:</strong> PRD@Model.ProductId.ToString("D4")</div>
+                @if (Model.Category != null) { <div><strong>Danh mục:</strong> <a href="/Shop?categoryId=@Model.CategoryId" style="color:var(--green)">@Model.Category.CategoryName</a></div> }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RELATED PRODUCTS -->
+@if (relatedProducts.Any())
+{
+    <div class="bg-white rounded-3 shadow-sm p-3 mb-4">
+        <div class="sec-head">
+            <span class="title">Sản phẩm liên quan</span>
+            <a href="/Shop?categoryId=@Model.CategoryId" class="see-all">Xem thêm <i class="fas fa-arrow-right ms-1" style="font-size:11px"></i></a>
+        </div>
+        <div class="row row-cols-2 row-cols-md-4 row-cols-lg-5 g-3">
+            @foreach (var p in relatedProducts)
+            {
+                var rSale = ProductDiscountHelper.GetSalePrice(p);
+                var rDisp = rSale ?? p.Price;
+                var rDisc = ProductDiscountHelper.GetDiscountPercent(p);
+                <div class="col">
+                    <div class="pcard">
+                        <div class="pimg">
+                            <a href="/Shop/Detail/@p.ProductId">
+                                <img src="@(string.IsNullOrEmpty(p.ImageUrl) ? "https://placehold.co/200x200/e8f5ee/1a5c38?text=ZZZ" : p.ImageUrl)"
+                                     alt="@p.ProductName" loading="lazy"
+                                     onerror="this.src='https://placehold.co/200x200/e8f5ee/1a5c38?text=ZZZ'" />
+                            </a>
+                            @if (rDisc.HasValue && rDisc.Value > 0) { <span class="disc-badge">-@rDisc.Value.ToString("0")%</span> }
+                        </div>
+                        <div class="pbody">
+                            <a href="/Shop/Detail/@p.ProductId" class="pname">@p.ProductName</a>
+                            <div class="punit">500 gm.</div>
+                            <div class="mt-auto">
+                                <div class="mb-2">
+                                    <span class="pprice-sale">@rDisp.ToString("N0")₫</span>
+                                    @if (rSale.HasValue) { <span class="pprice-orig">@p.Price.ToString("N0")₫</span> }
+                                </div>
+                                <div class="padd-wrap">
+                                    @if (p.StockQuantity > 0)
+                                    {
+                                        <form method="post" action="/Cart/Add" class="form-add-cart">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="productId" value="@p.ProductId" />
+                                            <input type="hidden" name="quantity" value="1" />
+                                            <button type="submit" class="padd-btn"><i class="fas fa-plus"></i> Thêm vào giỏ</button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    var max = @Model.StockQuantity;
+    document.getElementById('btnMinus')?.addEventListener('click',function(){var i=document.getElementById('qty');if(parseInt(i.value)>1)i.value=parseInt(i.value)-1;});
+    document.getElementById('btnPlus')?.addEventListener('click',function(){var i=document.getElementById('qty');if(parseInt(i.value)<max)i.value=parseInt(i.value)+1;});
+</script>
+<script type="application/ld+json">
+{
+  "@@context": "https://schema.org",
+  "@@type": "Product",
+  "name": "@Model.ProductName.Replace("\"","'")",
+  "description": "@((Model.Description ?? Model.ProductName).Replace("\"","'"))",
+  "image": "@(string.IsNullOrEmpty(Model.ImageUrl) ? "" : Model.ImageUrl)",
+  "sku": "PRD@Model.ProductId.ToString("D4")",
+  "brand": {"@@type":"Brand","name":"Siêu Thị ZZZ"},
+  "offers": {
+    "@@type": "Offer",
+    "priceCurrency": "VND",
+    "price": "@displayPrice",
+    "availability": "@(Model.StockQuantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock")",
+    "seller": {"@@type":"Organization","name":"Siêu Thị ZZZ"}
+  },
+  "aggregateRating": {"@@type":"AggregateRating","ratingValue":"4.0","reviewCount":"15"}
+}
+</script>
+}
