@@ -5,7 +5,7 @@
         ? (Model.Categories.FirstOrDefault(c => c.CategoryId == Model.SelectedCategoryId)?.CategoryName ?? "Sản phẩm")
         : null;
     ViewData["Title"] = catName ?? (!string.IsNullOrEmpty(Model.SearchKeyword) ? $"Tìm: {Model.SearchKeyword}" : "Trang chủ – Mua sắm thực phẩm tươi ngon");
-    ViewData["MetaDesc"] = "Siêu Thị ZZZ – Hơn 1000 sản phẩm tươi ngon, giao hàng nhanh, giá tốt mỗi ngày.";
+    ViewData["MetaDesc"] = "<title>Hệ thống POS siêu thị - Tìm kiếm sản phẩm</title>ươi ngon, giao hàng nhanh, giá tốt mỗi ngày.";
     Layout = "~/Views/Shared/_ShopLayout.cshtml";
     bool isHome = !Model.SelectedCategoryId.HasValue && string.IsNullOrEmpty(Model.SearchKeyword);
 }
@@ -222,7 +222,7 @@
                                 <p class="hero-sub">100% tự nhiên — nhập thẳng từ nông trại, đảm bảo tươi ngon và an toàn cho sức khoẻ.</p>
                                 <a href="/Shop" class="hero-btn"><i class="fas fa-shopping-basket me-1"></i>Mua sắm ngay</a>
                             </div>
-                            <img src="/images/veggies-white-2.jpg" class="hero-product-img" alt="Rau củ tươi Siêu Thị ZZZ" />
+                            <img src="/images/veggies-white-2.jpg" class="hero-product-img" alt="Rau củ tươi Hệ thống POS Siêu thị" />
                         </div>
                     </div>
                     <!-- Slide 2: veggies market photo -->
@@ -244,7 +244,7 @@
                             <div class="hero-content animate-hero">
                                 <span class="hero-tag">Giảm Đến 50%</span>
                                 <h2 class="hero-title">Hơn 1000<br>Sản Phẩm</h2>
-                                <p class="hero-sub">Siêu thị ZZZ — đa dạng hàng hoá, giá tốt mỗi ngày, giao hàng nhanh tận nhà.</p>
+                                <p class="hero-sub">Hệ thống POS Siêu thị — đa dạng hàng hoá, giá tốt mỗi ngày, giao hàng nhanh tận nhà.</p>
                                 <a href="/CustomerAuth/Register" class="hero-btn"><i class="fas fa-user-plus me-1"></i>Đăng ký nhận ưu đãi</a>
                             </div>
                         </div>
@@ -558,8 +558,8 @@ document.addEventListener('click', function(e) {
     {
       "@@context": "https://schema.org",
       "@@type": "GroceryStore",
-      "name": "Siêu Thị ZZZ",
-      "description": "Hệ thống siêu thị ZZZ – mua sắm thực phẩm tươi ngon, giao hàng nhanh, giá tốt mỗi ngày tại TP.HCM.",
+      "name": "Hệ thống POS Siêu thị",
+      "description": "Hệ thống POS Siêu thị – mua sắm thực phẩm tươi ngon, giao hàng nhanh, giá tốt mỗi ngày tại TP.HCM.",
       "url": "https://sieuthizzz.vn",
       "telephone": "1900-1880",
       "address": {

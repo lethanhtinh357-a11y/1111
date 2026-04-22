@@ -1,8 +1,8 @@
 @model SupermarketManagement.Models.Product
 @using SupermarketManagement.Models.ViewModels
 @{
-    ViewData["Title"] = Model.ProductName;
-    ViewData["MetaDesc"] = $"Mua {Model.ProductName} tại Siêu Thị ZZZ – Hàng tươi ngon, giao hàng nhanh, giá tốt.";
+    ViewData["Title"] = $"{Model.ProductName} – Hệ thống POS siêu thị";
+    ViewData["MetaDesc"] = $"Mua {Model.ProductName} tại Hệ thống POS Siêu thị– Hàng tươi ngon, giao hàng nhanh, giá tốt.";
     ViewData["OgImage"] = Model.ImageUrl;
     Layout = "~/Views/Shared/_ShopLayout.cshtml";
     var salePrice = ProductDiscountHelper.GetSalePrice(Model);

@@ -14,8 +14,13 @@ namespace SupermarketManagement.Models.ViewModels
         public int? CustomerId { get; set; }
         public string PaymentMethod { get; set; } = "Cash";
         public decimal Paid { get; set; }
+        
+        // Split payment
+        public decimal PrimaryPaid { get; set; } = 0;
+        public string PrimaryPaymentMethod { get; set; } = "Cash";
         public decimal SecondaryPaid { get; set; } = 0;
         public string SecondaryPaymentMethod { get; set; } = "";
+        
         // Discount
         public string DiscountType { get; set; } = "none"; // none, percent, fixed
         public decimal DiscountValue { get; set; } = 0;

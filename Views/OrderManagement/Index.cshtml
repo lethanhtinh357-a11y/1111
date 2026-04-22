@@ -1,0 +1,299 @@
+@model IEnumerable<SupermarketManagement.Models.Order>
+@{
+    ViewData["Title"] = "Quan lý hóa";
+    ViewData["ActiveMenu"] = "OrderManagement";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+<style>
+    .order-card{border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;background:#fff;transition:all .2s}
+    .order-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.1)}
+    .order-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .order-id{font-size:18px;font-weight:700;color:var(--accent)}
+    .order-status{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600}
+    .status-completed{background:#d1fae5;color:#065f46}
+    .status-cancelled{background:#fee2e2;color:#991b1b}
+    .status-refunded{background:#fef3c7;color:#92400e}
+    .order-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+    .info-item{font-size:12px}
+    .info-label{color:var(--muted);font-weight:500}
+    .info-value{color:var(--text);font-weight:600}
+    .order-items{margin-top:12px}
+    .item-row{display:flex;justify-content:space-between;padding:4px 0;font-size:12px;border-bottom:1px solid #f3f4f6}
+    .item-name{flex:1;min-width:0}
+    .item-qty{text-align:center;width:40px}
+    .item-price{text-align:right;width:80px}
+    .item-total{text-align:right;width:80px;font-weight:600}
+    .order-actions{margin-top:12px;display:flex;gap:8px}
+    .btn-action{padding:6px 12px;border-radius:6px;border:none;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+    .btn-cancel{background:#fee2e2;color:#991b1b}
+    .btn-cancel:hover{background:#fecaca}
+    .btn-refund{background:#fef3c7;color:#92400e}
+    .btn-refund:hover{background:#fde68a}
+    .btn-disabled{opacity:.5;cursor:not-allowed}
+</style>
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Quan lý hóa</h1>
+        <div>
+            <span class="badge bg-success me-2">Hoàn thành: @Model.Count(o => o.Status == "Completed")</span>
+            <span class="badge bg-danger me-2">H: @Model.Count(o => o.Status == "Cancelled")</span>
+            <span class="badge bg-warning">Hoàn tr: @Model.Count(o => o.Status == "Refunded")</span>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="fas fa-receipt fa-3x text-muted mb-3"></i>
+            <p class="text-muted">Chua có hóa n</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var order in Model)
+        {
+            <div class="order-card">
+                <div class="order-header">
+                    <div class="order-id">Hóa #@order.OrderId</div>
+                    <div class="order-status status-@order.Status.ToLower()">
+                        @(order.Status == "Completed" ? "Hoàn thành" : 
+                          order.Status == "Cancelled" ? "H" : "Hoàn tr")
+                    </div>
+                </div>
+
+                <div class="order-info">
+                    <div class="info-item">
+                        <div class="info-label">Ngày</div>
+                        <div class="info-value">@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Khách hàng</div>
+                        <div class="info-value">@(order.Customer?.CustomerName ?? "Khách lè")</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Nhân viên</div>
+                        <div class="info-value">@order.User?.FullName</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Tông c</div>
+                        <div class="info-value">@order.TotalAmount.ToString("N0") </div>
+                    </div>
+                </div>
+
+                @if (order.DiscountAmount > 0)
+                {
+                    <div class="row g-2 mb-2" style="font-size:11px">
+                        <div class="col-auto">
+                            <span class="badge bg-danger">Giá: @order.DiscountValue@(order.DiscountType == "percent" ? "%" : "")</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(order.DiscountNote))
+                        {
+                            <div class="col-auto">
+                                <span class="text-muted">(@order.DiscountNote)</span>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="order-items">
+                    <div class="item-row" style="font-weight:600;border-bottom:2px solid var(--border)">
+                        <div class="item-name">Sn phm</div>
+                        <div class="item-qty">SL</div>
+                        <div class="item-price">Giá</div>
+                        <div class="item-total">T.Tien</div>
+                    </div>
+                    @foreach (var item in order.OrderDetails.Take(3))
+                    {
+                        <div class="item-row">
+                            <div class="item-name text-truncate" title="@item.Product?.ProductName">@item.Product?.ProductName</div>
+                            <div class="item-qty">@item.Quantity</div>
+                            <div class="item-price">@item.Price.ToString("N0")</div>
+                            <div class="item-total">@item.Total.ToString("N0")</div>
+                        </div>
+                    }
+                    @if (order.OrderDetails.Count > 3)
+                    {
+                        <div class="item-row text-muted">
+                            <div class="item-name">... và @(order.OrderDetails.Count - 3) sn phm khác</div>
+                            <div class="item-qty"></div>
+                            <div class="item-price"></div>
+                            <div class="item-total"></div>
+                        </div>
+                    }
+                </div>
+
+                <div class="order-actions">
+                    @if (order.Status == "Completed")
+                    {
+                        <button type="button" class="btn-action btn-cancel" onclick="cancelOrder(@order.OrderId)">
+                            <i class="fas fa-times me-1"></i>H hóa
+                        </button>
+                        <button type="button" class="btn-action btn-refund" onclick="refundOrder(@order.OrderId, @order.TotalAmount)">
+                            <i class="fas fa-undo me-1"></i>Hoàn tr
+                        </button>
+                    }
+                    else if (order.Status == "Cancelled" && !string.IsNullOrEmpty(order.CancellationReason))
+                    {
+                        <small class="text-muted">Lý do h: @order.CancellationReason</small>
+                    }
+                    else if (order.Status == "Refunded" && !string.IsNullOrEmpty(order.RefundReason))
+                    {
+                        <small class="text-muted">Lý do hoàn tr: @order.RefundReason (@order.RefundAmount?.ToString("N0") )</small>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<!-- Modal H Hóa -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Xác nhnh h hóa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Bn có ch chc mun h hóa này? Hàng s tr v kho.</p>
+                <div class="mb-3">
+                    <label class="form-label">Lý do h:</label>
+                    <textarea id="cancelReason" class="form-control" rows="3" placeholder="Nh lý do h..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">H</button>
+                <button type="button" class="btn btn-danger" onclick="confirmCancel()">Xác nhnh h</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Hoàn Tr -->
+<div class="modal fade" id="refundModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Hoàn tr hóa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Nh s tin mun hoàn tr:</p>
+                <div class="mb-3">
+                    <label class="form-label">S tin hoàn tr:</label>
+                    <input type="number" id="refundAmount" class="form-control" min="0" step="1000">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Lý do hoàn tr:</label>
+                    <textarea id="refundReason" class="form-control" rows="3" placeholder="Nh lý do hoàn tr..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">H</button>
+                <button type="button" class="btn btn-warning" onclick="confirmRefund()">Xác nhnh hoàn tr</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+    let currentOrderId = 0;
+    let maxRefundAmount = 0;
+
+    function cancelOrder(orderId) {
+        currentOrderId = orderId;
+        $('#cancelReason').val('');
+        var modal = new bootstrap.Modal(document.getElementById('cancelModal'));
+        modal.show();
+    }
+
+    function refundOrder(orderId, totalAmount) {
+        currentOrderId = orderId;
+        maxRefundAmount = totalAmount;
+        $('#refundAmount').val(totalAmount);
+        $('#refundReason').val('');
+        var modal = new bootstrap.Modal(document.getElementById('refundModal'));
+        modal.show();
+    }
+
+    function confirmCancel() {
+        let reason = $('#cancelReason').val().trim();
+        if (!reason) {
+            toastr.warning('Vui lòng nh lý do h hóa');
+            return;
+        }
+
+        $.ajax({
+            url: '/OrderManagement/CancelOrder',
+            type: 'POST',
+            data: {
+                orderId: currentOrderId,
+                reason: reason,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            },
+            success: function(res) {
+                if (res.success) {
+                    toastr.success(res.message);
+                    bootstrap.Modal.getInstance(document.getElementById('cancelModal')).hide();
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    toastr.error(res.message);
+                }
+            },
+            error: function() {
+                toastr.error('Lùi kt ni máy ch');
+            }
+        });
+    }
+
+    function confirmRefund() {
+        let amount = parseFloat($('#refundAmount').val()) || 0;
+        let reason = $('#refundReason').val().trim();
+
+        if (amount <= 0) {
+            toastr.warning('S tin hoàn tr phai l 0');
+            return;
+        }
+
+        if (amount > maxRefundAmount) {
+            toastr.warning('S tin hoàn tr không th v tông s hóa');
+            return;
+        }
+
+        if (!reason) {
+            toastr.warning('Vui lòng nh lý do hoàn tr');
+            return;
+        }
+
+        $.ajax({
+            url: '/OrderManagement/RefundOrder',
+            type: 'POST',
+            data: {
+                orderId: currentOrderId,
+                reason: reason,
+                refundAmount: amount,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            },
+            success: function(res) {
+                if (res.success) {
+                    toastr.success(res.message);
+                    bootstrap.Modal.getInstance(document.getElementById('refundModal')).hide();
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    toastr.error(res.message);
+                }
+            },
+            error: function() {
+                toastr.error('Lùi kt ni máy ch');
+            }
+        });
+    }
+</script>
+}

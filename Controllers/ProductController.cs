@@ -126,6 +126,27 @@ namespace SupermarketManagement.Controllers
             return View(product);
         }
 
+        // POST: Product/ToggleVisibility/5
+        [HttpPost]
+        [Authorize(Roles = "Admin,Warehouse")]
+        public async Task<IActionResult> ToggleVisibility(int id)
+        {
+            var product = await _context.Products.FindAsync(id);
+            if (product == null)
+            {
+                return Json(new { success = false, message = "Không tìm tìm sản phẩm" });
+            }
+
+            product.IsVisibleOnline = !product.IsVisibleOnline;
+            await _context.SaveChangesAsync();
+
+            return Json(new { 
+                success = true, 
+                message = product.IsVisibleOnline ? "Sản phẩm hiện trên web" : "Sản phẩm không hiện trên web",
+                isVisible = product.IsVisibleOnline
+            });
+        }
+
         [Authorize(Roles = "Admin,Warehouse")]
         public async Task<IActionResult> Edit(int id)
         {

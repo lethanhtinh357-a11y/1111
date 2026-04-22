@@ -1,0 +1,274 @@
+@model SupermarketManagement.Models.Product
+@{
+    ViewData["Title"] = "Lch s tn kho - @Model.ProductName";
+    ViewData["ActiveMenu"] = "Product";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+<style>
+    .product-header{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;padding:24px;border-radius:12px;margin-bottom:24px}
+    .product-name{font-size:28px;font-weight:700;margin-bottom:8px}
+    .product-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:16px}
+    .info-item{font-size:14px}
+    .info-label{opacity:0.9;font-weight:500}
+    .info-value{font-weight:600}
+    
+    .stock-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:24px}
+    .stock-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+    .stock-value{font-size:28px;font-weight:800;margin:8px 0}
+    .stock-label{font-size:12px;color:var(--muted);font-weight:500}
+    .stock-current{background:#3b82f6;color:white}
+    .stock-import{background:#059669;color:white}
+    .stock-transfer{background:#f59e0b;color:white}
+    .stock-sale{background:#ef4444;color:white}
+    
+    .history-item{background:#fff;border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px;transition:all .2s}
+    .history-item:hover{box-shadow:0 4px 12px rgba(0,0,0,.1)}
+    .history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .history-type{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase}
+    .type-import{background:#d1fae5;color:#065f46}
+    .type-transfer{background:#fef3c7;color:#92400e}
+    .type-sale{background:#fee2e2;color:#991b1b}
+    .history-date{font-size:12px;color:var(--muted)}
+    .history-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+    .detail-item{font-size:12px}
+    .detail-label{color:var(--muted);font-weight:500}
+    .detail-value{color:var(--text);font-weight:600}
+    .history-note{font-size:13px;color:var(--muted);margin-top:8px;font-style:italic}
+    
+    .filter-section{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:24px}
+    .filter-row{display:flex;gap:16px;align-items:end;flex-wrap:wrap}
+    .filter-group{flex:1;min-width:200px}
+</style>
+}
+
+<div class="container-fluid">
+    <!-- Product Header -->
+    <div class="product-header">
+        <div class="product-name">@Model.ProductName</div>
+        <div class="d-flex gap-3 flex-wrap">
+            <span><i class="fas fa-barcode me-1"></i>@Model.Barcode</span>
+            <span><i class="fas fa-tag me-1"></i>@Model.Category?.CategoryName</span>
+            <span><i class="fas fa-industry me-1"></i>@Model.Supplier?.SupplierName</span>
+        </div>
+        <div class="product-info">
+            <div class="info-item">
+                <div class="info-label">Giá bán</div>
+                <div class="info-value">@Model.Price.ToString("N0") </div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Giá nhp TB</div>
+                <div class="info-value">@Model.CostPrice.ToString("N0") </div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Don v tính</div>
+                <div class="info-value">@Model.LargeUnit (@Model.ConversionRatio @Model.SmallUnit)</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Trang thái web</div>
+                <div class="info-value">@(Model.IsVisibleOnline ? "Hi" : "n")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stock Summary -->
+    <div class="stock-summary">
+        <div class="stock-card stock-current">
+            <div class="stock-label">Tn kho hin ti</div>
+            <div class="stock-value">@ViewBag.Summary.StockDisplay</div>
+            <div class="stock-label">(@Model.StockQuantity @Model.SmallUnit)</div>
+        </div>
+        <div class="stock-card stock-import">
+            <div class="stock-label">Tông nhp kho</div>
+            <div class="stock-value">@ViewBag.Summary.TotalImports</div>
+            <div class="stock-label">@Model.SmallUnit</div>
+        </div>
+        <div class="stock-card stock-transfer">
+            <div class="stock-label">Tông xuát chi nhánh</div>
+            <div class="stock-value">@ViewBag.Summary.TotalTransfers</div>
+            <div class="stock-label">@Model.SmallUnit</div>
+        </div>
+        <div class="stock-card stock-sale">
+            <div class="stock-label">Tông bán POS</div>
+            <div class="stock-value">@ViewBag.Summary.TotalSales</div>
+            <div class="stock-label">@Model.SmallUnit</div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label class="form-label">Loi hình</label>
+                <select id="typeFilter" class="form-control">
+                    <option value="">Tt c</option>
+                    <option value="Import">Nhp kho</option>
+                    <option value="Transfer">Xuát chi nhánh</option>
+                    <option value="Sale">Bán hàng</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="form-label">T gày</label>
+                <input type="date" id="fromDate" class="form-control">
+            </div>
+            <div class="filter-group">
+                <label class="form-label">n gày</label>
+                <input type="date" id="toDate" class="form-control">
+            </div>
+            <div class="filter-group">
+                <button type="button" class="btn btn-primary" onclick="filterHistory()">
+                    <i class="fas fa-filter me-1"></i>Lc
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="resetFilter()">
+                    <i class="fas fa-undo me-1"></i>Li lc
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- History List -->
+    <h4 class="mb-3">Lch s di chy tn kho (30 gn i)</h4>
+    
+    @if (!ViewBag.History.Any())
+    {
+        <div class="text-center py-5">
+            <i class="fas fa-history fa-3x text-muted mb-3"></i>
+            <p class="text-muted">Chua có lch s di chy tn kho</p>
+        </div>
+    }
+    else
+    {
+        <div id="historyList">
+            @foreach (var item in ViewBag.History)
+            {
+                var typeClass = item.Type.ToString() == "Import" ? "type-import" : 
+                                item.Type.ToString() == "Transfer" ? "type-transfer" : "type-sale";
+                var typeLabel = item.Type.ToString() == "Import" ? "Nhp kho" : 
+                               item.Type.ToString() == "Transfer" ? "Xuát chi nhánh" : "Bán hàng";
+                
+                <div class="history-item" data-type="@item.Type" data-date="@((DateTime)item.Date).ToString("yyyy-MM-dd")">
+                    <div class="history-header">
+                        <div class="history-type @typeClass">@typeLabel</div>
+                        <div class="history-date">@((DateTime)item.Date).ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+
+                    <div class="history-details">
+                        <div class="detail-item">
+                            <div class="detail-label">S l</div>
+                            <div class="detail-value">@item.Quantity @Model.SmallUnit</div>
+                        </div>
+                        @if (item.Type.ToString() == "Import")
+                        {
+                            <div class="detail-item">
+                                <div class="detail-label">Giá nhp</div>
+                                <div class="detail-value">@((decimal)item.UnitCost).ToString("N0")</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Thnh tin</div>
+                                <div class="detail-value">@((decimal)item.TotalCost).ToString("N0")</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">Nhà cung cp</div>
+                                <div class="detail-value">@item.Supplier</div>
+                            </div>
+                        }
+                        <div class="detail-item">
+                            <div class="detail-label">Ngi thc hin</div>
+                            <div class="detail-value">@item.User</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Tn kho sau</div>
+                            <div class="detail-value">@item.StockAfter @Model.SmallUnit</div>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(item.Note))
+                    {
+                        <div class="history-note">@item.Note</div>
+                    }
+
+                    @if (item.Type.ToString() == "Import" && !string.IsNullOrEmpty(item.BatchNumber))
+                    {
+                        <div class="history-note">
+                            Lô hàng: @item.BatchNumber
+                            @if (item.ExpiryDate.HasValue)
+                            {
+                                <text> | HSD: @item.ExpiryDate.Value.ToString("dd/MM/yyyy")</text>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    // Initialize date inputs with today's date
+    document.addEventListener('DOMContentLoaded', function() {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('toDate').value = today;
+        document.getElementById('fromDate').value = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    });
+
+    function filterHistory() {
+        const typeFilter = document.getElementById('typeFilter').value;
+        const fromDate = document.getElementById('fromDate').value;
+        const toDate = document.getElementById('toDate').value;
+        
+        const items = document.querySelectorAll('.history-item');
+        let visibleCount = 0;
+        
+        items.forEach(item => {
+            let show = true;
+            
+            // Filter by type
+            if (typeFilter && item.dataset.type !== typeFilter) {
+                show = false;
+            }
+            
+            // Filter by date range
+            if (fromDate && item.dataset.date < fromDate) {
+                show = false;
+            }
+            if (toDate && item.dataset.date > toDate) {
+                show = false;
+            }
+            
+            item.style.display = show ? 'block' : 'none';
+            if (show) visibleCount++;
+        });
+        
+        // Show message if no results
+        const historyList = document.getElementById('historyList');
+        if (visibleCount === 0) {
+            if (!document.getElementById('noResults')) {
+                const noResults = document.createElement('div');
+                noResults.id = 'noResults';
+                noResults.className = 'text-center py-5';
+                noResults.innerHTML = '<i class="fas fa-search fa-3x text-muted mb-3"></i><p class="text-muted">Không tìm thy lch s ph hp</p>';
+                historyList.appendChild(noResults);
+            }
+        } else {
+            const noResults = document.getElementById('noResults');
+            if (noResults) noResults.remove();
+        }
+    }
+
+    function resetFilter() {
+        document.getElementById('typeFilter').value = '';
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('toDate').value = today;
+        document.getElementById('fromDate').value = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        
+        document.querySelectorAll('.history-item').forEach(item => {
+            item.style.display = 'block';
+        });
+        
+        const noResults = document.getElementById('noResults');
+        if (noResults) noResults.remove();
+    }
+</script>
+}

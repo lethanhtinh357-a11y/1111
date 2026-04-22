@@ -1,0 +1,316 @@
+@model SupermarketManagement.Models.Supplier
+@{
+    ViewData["Title"] = "Chi ti Nhà cung cp";
+    ViewData["ActiveMenu"] = "Supplier";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+<style>
+    .supplier-header{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;padding:24px;border-radius:12px;margin-bottom:24px}
+    .supplier-name{font-size:28px;font-weight:700;margin-bottom:8px}
+    .supplier-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:16px}
+    .info-item{font-size:14px}
+    .info-label{opacity:0.9;font-weight:500}
+    .info-value{font-weight:600}
+    
+    .debt-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+    .debt-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+    .debt-value{font-size:32px;font-weight:800;margin:8px 0}
+    .debt-label{font-size:14px;color:var(--muted);font-weight:500}
+    .debt-total{background:#dc2626;color:white}
+    .debt-paid{background:#059669;color:white}
+    .debt-remaining{background:#f59e0b;color:white}
+    
+    .order-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;transition:all .2s}
+    .order-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.1)}
+    .order-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .order-code{font-size:18px;font-weight:700;color:var(--accent)}
+    .order-status{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600}
+    .status-unpaid{background:#fee2e2;color:#991b1b}
+    .status-partial{background:#fef3c7;color:#92400e}
+    .status-paid{background:#d1fae5;color:#065f46}
+    
+    .order-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:12px}
+    .detail-item{font-size:12px}
+    .detail-label{color:var(--muted);font-weight:500}
+    .detail-value{color:var(--text);font-weight:600}
+    
+    .payment-progress{background:#f3f4f6;border-radius:8px;height:8px;margin:8px 0;overflow:hidden}
+    .progress-bar{height:100%;background:linear-gradient(90deg,#059669,#10b981);transition:width .3s}
+    
+    .btn-payment{padding:8px 16px;border-radius:8px;border:none;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+    .btn-payment{background:#3b82f6;color:white}
+    .btn-payment:hover{background:#2563eb}
+    .btn-payment:disabled{opacity:.5;cursor:not-allowed}
+    
+    .payment-history{margin-top:24px}
+    .history-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #f3f4f6;font-size:13px}
+    .history-amount{font-weight:700;color:#059669}
+</style>
+}
+
+<div class="container-fluid">
+    <!-- Supplier Header -->
+    <div class="supplier-header">
+        <div class="supplier-name">@Model.SupplierName</div>
+        <div class="d-flex gap-3 flex-wrap">
+            @if (!string.IsNullOrEmpty(Model.Phone))
+            {
+                <span><i class="fas fa-phone me-1"></i>@Model.Phone</span>
+            }
+            @if (!string.IsNullOrEmpty(Model.Email))
+            {
+                <span><i class="fas fa-envelope me-1"></i>@Model.Email</span>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Address))
+        {
+            <div class="mt-2"><i class="fas fa-map-marker-alt me-1"></i>@Model.Address</div>
+        }
+    </div>
+
+    <!-- Debt Summary -->
+    <div class="debt-summary">
+        <div class="debt-card debt-total">
+            <div class="debt-label">Tông công n</div>
+            <div class="debt-value">@Model.TotalDebt.ToString("N0") </div>
+        </div>
+        <div class="debt-card debt-paid">
+            <div class="debt-label">ã thanh toán</div>
+            <div class="debt-value">@Model.TotalPaid.ToString("N0") </div>
+        </div>
+        <div class="debt-card debt-remaining">
+            <div class="debt-label">Còn n</div>
+            <div class="debt-value">@Model.RemainingDebt.ToString("N0") </div>
+        </div>
+    </div>
+
+    <!-- Orders List -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Lch s hóa</h4>
+        <button class="btn btn-sm btn-outline-primary" onclick="loadPaymentHistory()">
+            <i class="fas fa-history me-1"></i>Xem lch s thanh toán
+        </button>
+    </div>
+
+    @if (!ViewBag.OrderDetails.Any())
+    {
+        <div class="text-center py-5">
+            <i class="fas fa-file-invoice fa-3x text-muted mb-3"></i>
+            <p class="text-muted">Chua có hóa n nào</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var order in ViewBag.OrderDetails)
+        {
+            var progressPercent = order.TotalAmount > 0 ? (order.PaidAmount / order.TotalAmount) * 100 : 0;
+            var statusClass = order.Status == "Chua thanh toán" ? "status-unpaid" : 
+                              order.Status == "Thanh toán mt phn" ? "status-partial" : "status-paid";
+            
+            <div class="order-card">
+                <div class="order-header">
+                    <div class="order-code">@order.Code</div>
+                    <div class="order-status @statusClass">@order.Status</div>
+                </div>
+
+                <div class="order-details">
+                    <div class="detail-item">
+                        <div class="detail-label">Ngày</div>
+                        <div class="detail-value">@order.CreatedAt.ToString("dd/MM/yyyy")</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Tông tièn</div>
+                        <div class="detail-value">@order.TotalAmount.ToString("N0")</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">ã tr</div>
+                        <div class="detail-value">@order.PaidAmount.ToString("N0")</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">Còn n</div>
+                        <div class="detail-value text-danger">@order.RemainingAmount.ToString("N0")</div>
+                    </div>
+                </div>
+
+                <div class="payment-progress">
+                    <div class="progress-bar" style="width: @progressPercent%"></div>
+                </div>
+
+                <div class="order-actions mt-2">
+                    @if (order.RemainingAmount > 0)
+                    {
+                        <button type="button" class="btn-payment" onclick="makePayment(@order.Id, @order.RemainingAmount, '@order.Code')">
+                            <i class="fas fa-money-bill-wave me-1"></i>Thanh toán
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn-payment" disabled>
+                            <i class="fas fa-check me-1"></i>ã thanh toán
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    }
+
+    <!-- Payment History (Hidden by default) -->
+    <div id="paymentHistory" class="payment-history" style="display:none;">
+        <h5 class="mb-3">Lch s thanh toán</h5>
+        <div id="paymentHistoryContent">
+            <div class="text-center py-3">
+                <i class="fas fa-spinner fa-spin"></i> ang ti...
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Thanh toán hóa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">S hóa:</label>
+                    <input type="text" id="paymentOrderCode" class="form-control" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">S tin cn tr:</label>
+                    <input type="text" id="remainingAmount" class="form-control" readonly>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">S tin thanh toán:</label>
+                    <input type="number" id="paymentAmount" class="form-control" min="0" step="1000">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Phng thc thanh toán:</label>
+                    <select id="paymentMethod" class="form-control">
+                        <option value="Cash">Tièn mt</option>
+                        <option value="Transfer">Chuyrn kho</option>
+                        <option value="Bank">Ngân hàng</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Ghi chú:</label>
+                    <textarea id="paymentNote" class="form-control" rows="3" placeholder="Nh ghi chú..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">H</button>
+                <button type="button" class="btn btn-primary" onclick="confirmPayment()">Xác nhnh thanh toán</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+    let currentOrderId = 0;
+    let currentRemainingAmount = 0;
+
+    function makePayment(orderId, remainingAmount, orderCode) {
+        currentOrderId = orderId;
+        currentRemainingAmount = remainingAmount;
+        
+        $('#paymentOrderCode').val(orderCode);
+        $('#remainingAmount').val(remainingAmount.toLocaleString('vi-VN') + ' ');
+        $('#paymentAmount').val(remainingAmount);
+        $('#paymentNote').val('');
+        
+        var modal = new bootstrap.Modal(document.getElementById('paymentModal'));
+        modal.show();
+    }
+
+    function confirmPayment() {
+        let amount = parseFloat($('#paymentAmount').val()) || 0;
+        let method = $('#paymentMethod').val();
+        let note = $('#paymentNote').val().trim();
+
+        if (amount <= 0) {
+            toastr.warning('S tin thanh toán phai l 0');
+            return;
+        }
+
+        if (amount > currentRemainingAmount) {
+            toastr.warning('S tin thanh toán không th v s tin cn tr');
+            return;
+        }
+
+        $.ajax({
+            url: '/SupplierDetail/MakePayment',
+            type: 'POST',
+            contentType: 'application/json',
+            headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+            data: JSON.stringify({
+                supplierId: @Model.SupplierId,
+                purchaseOrderId: currentOrderId,
+                paymentAmount: amount,
+                paymentMethod: method,
+                note: note
+            }),
+            success: function(res) {
+                if (res.success) {
+                    toastr.success(res.message);
+                    bootstrap.Modal.getInstance(document.getElementById('paymentModal')).hide();
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    toastr.error(res.message);
+                }
+            },
+            error: function() {
+                toastr.error('Lùi kt ni máy ch');
+            }
+        });
+    }
+
+    function loadPaymentHistory() {
+        $('#paymentHistory').toggle();
+        
+        if ($('#paymentHistory').is(':visible') && !$('#paymentHistoryContent').data('loaded')) {
+            $.ajax({
+                url: '/SupplierDetail/GetPaymentHistory/@Model.SupplierId',
+                type: 'GET',
+                success: function(data) {
+                    let html = '';
+                    if (data.length === 0) {
+                        html = '<div class="text-center py-3 text-muted">Chua có lch s thanh toán</div>';
+                    } else {
+                        data.forEach(function(payment) {
+                            html += '<div class="history-item">' +
+                                '<div>' +
+                                    '<div><strong>' + payment.purchaseOrderCode + '</strong></div>' +
+                                    '<div class="text-muted">' + new Date(payment.paymentDate).toLocaleString('vi-VN') + '</div>' +
+                                    '<div class="text-muted">' + payment.paymentMethod + ' - ' + (payment.createdByUserName || 'Unknown') + '</div>' +
+                                    (payment.note ? '<div class="text-muted fst-italic">' + payment.note + '</div>' : '') +
+                                '</div>' +
+                                '<div class="history-amount">-' + payment.paymentAmount.toLocaleString('vi-VN') + ' </div>' +
+                            '</div>';
+                        });
+                    }
+                    $('#paymentHistoryContent').html(html);
+                    $('#paymentHistoryContent').data('loaded', true);
+                },
+                error: function() {
+                    $('#paymentHistoryContent').html('<div class="text-center py-3 text-danger">Lùi ti d liu</div>');
+                }
+            });
+        }
+    }
+
+    // Format currency input
+    $('#paymentAmount').on('input', function() {
+        let value = parseFloat($(this).val()) || 0;
+        if (value > currentRemainingAmount) {
+            $(this).val(currentRemainingAmount);
+        }
+    });
+</script>
+}

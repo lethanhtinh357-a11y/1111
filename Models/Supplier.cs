@@ -15,7 +15,14 @@ namespace SupermarketManagement.Models
         public string? Address { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+        // Debt management fields
+        public decimal TotalDebt { get; set; } = 0;
+        public decimal TotalPaid { get; set; } = 0;
+        public decimal RemainingDebt => TotalDebt - TotalPaid;
+
         public ICollection<Product> Products { get; set; } = new List<Product>();
+        public ICollection<PurchaseOrder> PurchaseOrders { get; set; } = new List<PurchaseOrder>();
+        public ICollection<SupplierPayment> Payments { get; set; } = new List<SupplierPayment>();
     }
 }
 

@@ -122,14 +122,82 @@
                 }
             </select>
 
+            <div class="cf-row" style="margin-bottom:6px">
+                <div class="cf-lbl"><i class="fas fa-percentage mr-1"></i>Giá</div>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="toggleDiscount()">
+                    <i class="fas fa-tag mr-1"></i>Áp dụng
+                </button>
+            </div>
+            <div id="discountSection" style="display:none;margin-bottom:10px;padding:10px;background:#fef2f2;border-radius:8px;border:1px solid #fecaca">
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <select id="discountType" class="form-control form-control-sm" onchange="updateDiscountUI()">
+                            <option value="none">Không giảm giá</option>
+                            <option value="percent">Theo %</option>
+                            <option value="fixed">Theo tiền</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <input type="number" id="discountValue" class="form-control form-control-sm" placeholder="0" min="0" step="any" oninput="calculateTotal()">
+                    </div>
+                </div>
+                <input type="text" id="discountNote" class="form-control form-control-sm" placeholder="Lý do giảm giá..." style="font-size:12px">
+            </div>
+
+            <div class="cf-row" style="margin-bottom:6px">
+                <div class="cf-lbl">Tiền hàng</div>
+                <div class="cf-lbl text-right" id="lblSubtotal">0 ₫</div>
+            </div>
+            <div class="cf-row" style="margin-bottom:6px">
+                <div class="cf-lbl">Giảm giá</div>
+                <div class="cf-lbl text-right text-danger" id="lblDiscountAmount">0 ₫</div>
+            </div>
             <div class="cf-total-row">
                 <div class="cf-total-lbl">Tổng cộng</div>
                 <div class="cf-total-val" id="lblTotal">0 ₫</div>
             </div>
 
-            <div class="pay-pills" id="payPills">
+            <div class="cf-row" style="margin-bottom:6px">
+                <div class="cf-lbl"><i class="fas fa-credit-card mr-1"></i>Thanh toán</div>
+                <button type="button" class="btn btn-sm btn-outline-info" onclick="toggleSplitPayment()">
+                    <i class="fas fa-columns mr-1"></i>Chia thanh toán
+                </button>
+            </div>
+            <div id="splitPaymentSection" style="display:none;margin-bottom:10px;padding:10px;background:#f0f9ff;border-radius:8px;border:1px solid #bae6fd">
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label" style="font-size:11px;font-weight:600">Phương thức 1</label>
+                        <select id="primaryPaymentMethod" class="form-control form-control-sm" onchange="updatePaymentUI()">
+                            <option value="Cash">Tiền mặt</option>
+                            <option value="Transfer">Chuyển khoản</option>
+                            <option value="Card">Thẻ</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" style="font-size:11px;font-weight:600">Số tiền 1</label>
+                        <input type="number" id="primaryPaid" class="form-control form-control-sm" placeholder="0" min="0" step="any" oninput="calculatePayments()">
+                    </div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label" style="font-size:11px;font-weight:600">Phương thức 2</label>
+                        <select id="secondaryPaymentMethod" class="form-control form-control-sm" onchange="updatePaymentUI()">
+                            <option value="">Không chia</option>
+                            <option value="Cash">Tiền mặt</option>
+                            <option value="Transfer">Chuyển khoản</option>
+                            <option value="Card">Thẻ</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" style="font-size:11px;font-weight:600">Số tiền 2</label>
+                        <input type="number" id="secondaryPaid" class="form-control form-control-sm" placeholder="0" min="0" step="any" oninput="calculatePayments()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pay-pills" id="payPills" style="display:none">
                 <div class="pay-pill active" data-val="Cash" onclick="selectPay(this)">
-                    <i class="fas fa-money-bill-wave d-block mb-1" style="font-size:14px"></i>Tiền mặt
+                    <i class="fas fa-money-bill-wave d-block mb-1" style="font-size:14px"></i> Tiền mặt
                 </div>
                 <div class="pay-pill" data-val="Transfer" onclick="selectPay(this)">
                     <i class="fas fa-university d-block mb-1" style="font-size:14px"></i>Chuyển khoản
@@ -141,9 +209,9 @@
             <input type="hidden" id="paymentMethod" value="Cash">
 
             <div class="cf-row">
-                <div class="cf-lbl">Khách đưa</div>
+                <div class="cf-lbl">Tổng khách đưa</div>
                 <div style="width:140px">
-                    <input type="number" id="txtPaid" class="form-control cf-input w-100" value="0" min="0">
+                    <input type="number" id="txtPaid" class="form-control cf-input w-100" value="0" min="0" readonly>
                 </div>
             </div>
             <div class="cf-row" style="margin-bottom:0">
@@ -164,6 +232,10 @@
 <script>
     let cart = [];
     let totalAmount = 0;
+    window.currentUser = {
+        name: '@User.Identity?.Name ?? "Admin"',
+        id: '@User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value ?? ""'
+    };
 
     $(function() {
         $('.select2').select2({ theme: 'bootstrap4', width: '100%' });
@@ -183,15 +255,16 @@
 
     function renderGrid(products) {
         if (!products.length) {
-            $('#productGrid').html('<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);font-size:13px"><i class="fas fa-search fa-2x d-block mb-2" style="opacity:.3"></i>Không tìm thấy sản phẩm</div>');
+            $('#productGrid').html('<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);font-size:13px"><i class="fas fa-search fa-2x d-block mb-2" style="opacity:.3"></i>Không tìm tìm sn phm</div>');
             return;
         }
         let html = products.map(p => {
             let img = p.imageUrl || '/images/products/default.png';
             let oos = p.stockQuantity <= 0 ? 'oos' : '';
+            let stockText = p.stockDisplay || (p.stockQuantity + ' ' + (p.smallUnit || 'cái'));
             return '<div class="pos-card ' + oos + '" onclick="addToCart(' + p.productId + ',\'' + escH(p.productName) + '\',' + p.price + ',' + p.stockQuantity + ')">'
                 + '<img src="' + img + '" alt="' + escH(p.productName) + '" onerror="this.src=\'/images/products/default.png\'">'
-                + '<span class="pos-card-stock">Kho: ' + p.stockQuantity + '</span>'
+                + '<span class="pos-card-stock">Kho: ' + stockText + '</span>'
                 + '<div class="pos-card-body">'
                 + '<div class="pos-card-name" title="' + escH(p.productName) + '">' + escH(p.productName) + '</div>'
                 + '<div class="pos-card-price">' + fmt(p.price) + '</div>'
@@ -225,9 +298,7 @@
     function clearCart() { if (!cart.length) return; cart = []; renderCart(); }
 
     function renderCart() {
-        totalAmount = cart.reduce(function(s, i) { return s + i.price * i.quantity; }, 0);
-        $('#cartCount').text(cart.reduce(function(s, i) { return s + i.quantity; }, 0));
-        $('#lblTotal').text(fmt(totalAmount));
+        calculateTotal();
 
         if (!cart.length) {
             $('#cartItems').html('<div class="cart-empty"><i class="fas fa-shopping-basket"></i><p>Chưa có sản phẩm</p><p style="font-size:11px;margin-top:4px">Chọn sản phẩm bên trái để thêm</p></div>');
@@ -250,6 +321,52 @@
                 + '</div>';
         }).join('');
         $('#cartItems').html(html);
+        $('#cartCount').text(cart.reduce(function(s, i) { return s + i.quantity; }, 0));
+    }
+
+    function toggleDiscount() {
+        $('#discountSection').toggle();
+        if ($('#discountSection').is(':visible')) {
+            $('#discountType').val('none');
+            $('#discountValue').val(0);
+            $('#discountNote').val('');
+            calculateTotal();
+        }
+    }
+
+    function updateDiscountUI() {
+        let type = $('#discountType').val();
+        let placeholder = '0';
+        if (type === 'percent') {
+            placeholder = '0%';
+            $('#discountValue').attr('max', '100');
+        } else if (type === 'fixed') {
+            placeholder = '0 ';
+            $('#discountValue').removeAttr('max');
+        } else {
+            $('#discountValue').val(0);
+        }
+        $('#discountValue').attr('placeholder', placeholder);
+        calculateTotal();
+    }
+
+    function calculateTotal() {
+        let subtotal = cart.reduce(function(s, i) { return s + i.price * i.quantity; }, 0);
+        let discountType = $('#discountType').val();
+        let discountValue = parseFloat($('#discountValue').val()) || 0;
+        let discountAmount = 0;
+
+        if (discountType === 'percent' && discountValue > 0) {
+            discountAmount = subtotal * (discountValue / 100);
+        } else if (discountType === 'fixed' && discountValue > 0) {
+            discountAmount = Math.min(discountValue, subtotal);
+        }
+
+        totalAmount = subtotal - discountAmount;
+
+        $('#lblSubtotal').text(fmt(subtotal));
+        $('#lblDiscountAmount').text(fmt(discountAmount));
+        $('#lblTotal').text(fmt(totalAmount));
         $('#txtPaid').val(totalAmount);
         calcChange();
     }
@@ -267,6 +384,43 @@
         }
     }
 
+    function toggleSplitPayment() {
+        $('#splitPaymentSection').toggle();
+        $('#payPills').toggle();
+        if ($('#splitPaymentSection').is(':visible')) {
+            $('#primaryPaymentMethod').val('Cash');
+            $('#primaryPaid').val(totalAmount);
+            $('#secondaryPaymentMethod').val('');
+            $('#secondaryPaid').val(0);
+            calculatePayments();
+        } else {
+            $('#paymentMethod').val('Cash');
+            $('#txtPaid').val(totalAmount);
+            calcChange();
+        }
+    }
+
+    function updatePaymentUI() {
+        let primaryMethod = $('#primaryPaymentMethod').val();
+        let secondaryMethod = $('#secondaryPaymentMethod').val();
+        
+        if (secondaryMethod) {
+            $('#paymentMethod').val('Split');
+        } else {
+            $('#paymentMethod').val(primaryMethod);
+        }
+        calculatePayments();
+    }
+
+    function calculatePayments() {
+        let primaryPaid = parseFloat($('#primaryPaid').val()) || 0;
+        let secondaryPaid = parseFloat($('#secondaryPaid').val()) || 0;
+        let totalPaid = primaryPaid + secondaryPaid;
+        
+        $('#txtPaid').val(totalPaid);
+        calcChange();
+    }
+
     function selectPay(el) {
         $('#payPills .pay-pill').removeClass('active');
         $(el).addClass('active');
@@ -278,12 +432,23 @@
         let paid = parseFloat($('#txtPaid').val()) || 0;
         if (paid < totalAmount) { toastr.error('Khách chưa thanh toán đủ!'); return; }
 
+        let isSplit = $('#splitPaymentSection').is(':visible');
         let req = {
             customerId: $('#customerId').val(),
             paymentMethod: $('#paymentMethod').val(),
             paid: paid,
+            discountType: $('#discountType').val(),
+            discountValue: parseFloat($('#discountValue').val()) || 0,
+            discountNote: $('#discountNote').val(),
             items: cart.map(function(c) { return { productId: c.productId, quantity: c.quantity, price: c.price }; })
         };
+
+        if (isSplit) {
+            req.primaryPaid = parseFloat($('#primaryPaid').val()) || 0;
+            req.primaryPaymentMethod = $('#primaryPaymentMethod').val();
+            req.secondaryPaid = parseFloat($('#secondaryPaid').val()) || 0;
+            req.secondaryPaymentMethod = $('#secondaryPaymentMethod').val();
+        }
 
         $('#btnCheckout').prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-2"></i>Đang xử lý...');
 
@@ -307,28 +472,59 @@
     }
 
     function printReceipt(req, orderId, total, change) {
-        let custName = req.customerId ? $('#customerId option:selected').text() : 'Khách lẻ';
-        let payLabel = $('#payPills .pay-pill.active').text().trim();
+        let custName = req.customerId ? $('#customerId option:selected').text() : 'Khách lè';
+        let isSplit = $('#splitPaymentSection').is(':visible');
+        
+        // Thông tin thanh toán
+        let paymentInfo = '';
+        if (isSplit) {
+            let primaryMethod = $('#primaryPaymentMethod option:selected').text();
+            let secondaryMethod = $('#secondaryPaymentMethod option:selected').text();
+            paymentInfo = '<div style="text-align:right;font-size:11px">PTTT1: ' + primaryMethod + ' - ' + fmt(req.primaryPaid || 0) + '</div>';
+            if (req.secondaryPaid > 0) {
+                paymentInfo += '<div style="text-align:right;font-size:11px">PTTT2: ' + secondaryMethod + ' - ' + fmt(req.secondaryPaid) + '</div>';
+            }
+        } else {
+            let payLabel = $('#payPills .pay-pill.active').text().trim();
+            paymentInfo = '<div style="text-align:right">PTTT: ' + payLabel + '</div>';
+        }
+        
+        // Thông tin gi giá
+        let discountInfo = '';
+        if (req.discountType && req.discountType !== 'none' && req.discountValue > 0) {
+            let discountText = req.discountType === 'percent' ? req.discountValue + '%' : fmt(req.discountValue);
+            discountInfo = '<div style="text-align:right">Giá: ' + discountText;
+            if (req.discountNote) {
+                discountInfo += ' (' + escH(req.discountNote) + ')';
+            }
+            discountInfo += '</div>';
+        }
+        
         let itemsHtml = cart.map(function(i) {
             return '<tr><td>' + escH(i.productName) + '</td><td style="text-align:center">' + i.quantity + '</td>'
                 + '<td style="text-align:right">' + fmt(i.price) + '</td>'
                 + '<td style="text-align:right">' + fmt(i.price * i.quantity) + '</td></tr>';
         }).join('');
+        
         let html = '<html><head><title>Hoa don #' + orderId + '</title>'
             + '<style>body{font-family:monospace;width:300px;margin:0 auto;padding:16px;font-size:13px}'
             + 'h2,p{text-align:center;margin:4px 0}hr{border:none;border-top:1px dashed #000;margin:8px 0}'
             + 'table{width:100%;border-collapse:collapse}td,th{padding:2px 0}'
-            + '.tot{font-size:15px;font-weight:bold;text-align:right}</style></head><body>'
+            + '.tot{font-size:15px;font-weight:bold;text-align:right}'
+            + '.small{font-size:11px;color:#666}</style></head><body>'
             + '<h2>SIEU THI ZZZ</h2><p>HOA DON BAN LE</p><hr>'
             + '<div>So HD: #' + orderId + '</div>'
             + '<div>Ngay: ' + new Date().toLocaleString('vi-VN') + '</div>'
-            + '<div>Khach: ' + custName + '</div><hr>'
+            + '<div>Khach: ' + custName + '</div>'
+            + '<div class="small">Nhan vien: ' + (window.currentUser?.name || 'Admin') + '</div><hr>'
             + '<table><thead><tr><th>San pham</th><th>SL</th><th>Don gia</th><th>T.Tien</th></tr></thead>'
             + '<tbody>' + itemsHtml + '</tbody></table><hr>'
-            + '<div class="tot">Tong: ' + fmt(total) + '</div>'
+            + '<div style="text-align:right">Tien hang: ' + fmt(cart.reduce(function(s, i) { return s + i.price * i.quantity; }, 0)) + '</div>'
+            + discountInfo
+            + '<div class="tot">Tong cong: ' + fmt(total) + '</div>'
             + '<div style="text-align:right">Khach dua: ' + fmt(req.paid) + '</div>'
             + '<div style="text-align:right">Tien thoi: ' + fmt(change) + '</div>'
-            + '<div style="text-align:right">PTTT: ' + payLabel + '</div><hr>'
+            + paymentInfo + '<hr>'
             + '<p>Cam on quy khach. Hen gap lai!</p>'
             + '<scr' + 'ipt>window.onload=function(){window.print();window.close();}<\/scr' + 'ipt>'
             + '</body></html>';

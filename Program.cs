@@ -42,6 +42,7 @@ builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<ICloudinaryService, CloudinaryService>();
 builder.Services.AddScoped<VnPayHelper>();
+builder.Services.AddScoped<ProductCostService>();
 
 builder.Services.AddSession();
 

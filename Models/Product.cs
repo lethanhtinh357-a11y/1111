@@ -24,6 +24,12 @@ namespace SupermarketManagement.Models
         public string? Description { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+        // Unit conversion fields
+        public string SmallUnit { get; set; } = "cái"; // lon, chai, cái
+        public string LargeUnit { get; set; } = "thùng"; // thùng, ki, bao
+        public int ConversionRatio { get; set; } = 1; // 1 thùng = X lon
+        public bool IsVisibleOnline { get; set; } = true; // Show/hide on website
+
         public Category? Category { get; set; }
         public Supplier? Supplier { get; set; }
         public ICollection<OrderDetail> OrderDetails { get; set; } = new List<OrderDetail>();

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SupermarketManagement.Data;
 using SupermarketManagement.Models;
 using SupermarketManagement.Models.ViewModels;
+using SupermarketManagement.Helpers;
 using System;
 using System.Linq;
 using System.Security.Claims;
@@ -54,7 +55,11 @@ namespace SupermarketManagement.Controllers
                 p.ProductName,
                 p.Price,
                 p.StockQuantity,
-                p.ImageUrl
+                p.ImageUrl,
+                StockDisplay = UnitConversionHelper.GetStockDisplay(p.StockQuantity, p.ConversionRatio, p.SmallUnit, p.LargeUnit),
+                SmallUnit = p.SmallUnit,
+                LargeUnit = p.LargeUnit,
+                ConversionRatio = p.ConversionRatio
             }).ToListAsync();
 
             return Json(products);
@@ -78,7 +83,7 @@ namespace SupermarketManagement.Controllers
                     userId = uid;
                 }
 
-                decimal totalAmount = 0;
+                decimal subtotal = 0;
                 var orderDetails = new List<OrderDetail>();
 
                 using var transaction = await _context.Database.BeginTransactionAsync();
@@ -99,7 +104,7 @@ namespace SupermarketManagement.Controllers
                     product.StockQuantity -= item.Quantity;
                     
                     var detailTotal = item.Quantity * product.Price;
-                    totalAmount += detailTotal;
+                    subtotal += detailTotal;
 
                     orderDetails.Add(new OrderDetail
                     {
@@ -119,12 +124,33 @@ namespace SupermarketManagement.Controllers
                     });
                 }
 
+                // Xử lý giá
+                decimal discountAmount = 0;
+                if (!string.IsNullOrEmpty(request.DiscountType) && request.DiscountType != "none" && request.DiscountValue > 0)
+                {
+                    if (request.DiscountType == "percent")
+                    {
+                        discountAmount = subtotal * (request.DiscountValue / 100);
+                    }
+                    else if (request.DiscountType == "fixed")
+                    {
+                        discountAmount = Math.Min(request.DiscountValue, subtotal);
+                    }
+                }
+
+                decimal totalAmount = subtotal - discountAmount;
+
                 var order = new Order
                 {
                     OrderDate = DateTime.Now,
                     CustomerId = request.CustomerId > 0 ? request.CustomerId : null,
                     UserId = userId,
                     TotalAmount = totalAmount,
+                    Subtotal = subtotal,
+                    DiscountAmount = discountAmount,
+                    DiscountType = request.DiscountType,
+                    DiscountValue = request.DiscountValue,
+                    DiscountNote = request.DiscountNote,
                     PaymentMethod = request.PaymentMethod,
                     Status = "Completed",
                     OrderDetails = orderDetails
@@ -133,15 +159,45 @@ namespace SupermarketManagement.Controllers
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
                 
-                var payment = new Payment
+                // X lý thanh toán - có th là thanh toán ket hp
+                if (request.PaymentMethod == "Split" && request.PrimaryPaid > 0)
                 {
-                    OrderId = order.OrderId,
-                    Amount = request.Paid > 0 ? request.Paid : totalAmount,
-                    PaymentMethod = request.PaymentMethod,
-                    PaymentDate = DateTime.Now
-                };
+                    // Thanh toán phng thc chính
+                    var primaryPayment = new Payment
+                    {
+                        OrderId = order.OrderId,
+                        Amount = request.PrimaryPaid,
+                        PaymentMethod = request.PrimaryPaymentMethod ?? "Cash",
+                        PaymentDate = DateTime.Now
+                    };
+                    _context.Payments.Add(primaryPayment);
+                    
+                    // Thanh toán phng thc ph (n c)
+                    if (request.SecondaryPaid > 0 && !string.IsNullOrEmpty(request.SecondaryPaymentMethod))
+                    {
+                        var secondaryPayment = new Payment
+                        {
+                            OrderId = order.OrderId,
+                            Amount = request.SecondaryPaid,
+                            PaymentMethod = request.SecondaryPaymentMethod,
+                            PaymentDate = DateTime.Now
+                        };
+                        _context.Payments.Add(secondaryPayment);
+                    }
+                }
+                else
+                {
+                    // Thanh toán n phng thc
+                    var payment = new Payment
+                    {
+                        OrderId = order.OrderId,
+                        Amount = request.Paid > 0 ? request.Paid : totalAmount,
+                        PaymentMethod = request.PaymentMethod,
+                        PaymentDate = DateTime.Now
+                    };
+                    _context.Payments.Add(payment);
+                }
                 
-                _context.Payments.Add(payment);
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();

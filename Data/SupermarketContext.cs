@@ -25,6 +25,7 @@ namespace SupermarketManagement.Data
         public DbSet<PurchaseOrder> PurchaseOrders { get; set; }
         public DbSet<PurchaseOrderDetail> PurchaseOrderDetails { get; set; }
         public DbSet<ProductBatch> ProductBatches { get; set; }
+        public DbSet<SupplierPayment> SupplierPayments { get; set; }
         public DbSet<InventoryCount> InventoryCounts { get; set; }
         public DbSet<InventoryCountDetail> InventoryCountDetails { get; set; }
         public DbSet<StockAdjustment> StockAdjustments { get; set; }
